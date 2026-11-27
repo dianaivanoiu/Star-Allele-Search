@@ -218,3 +218,13 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+#Cache
+cache_files/
+
+#Example JSON
+clinpgx_results.json
+CYP2C19_2.json
+filtered_CYP2C19_2.json
+guidelines.json
+
