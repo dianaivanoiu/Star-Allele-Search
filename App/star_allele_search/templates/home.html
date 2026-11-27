@@ -4,6 +4,10 @@
 
 <head>
     <link rel="stylesheet" href="{% static 'style.css' %}">
+
+    <!--AI Declaration: Suggested the Google Fonts (Inter) link to fix inconsistent number heights.-->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+    <!--End of AI Declaration-->
 </head>
 
 <body>
@@ -11,7 +15,7 @@
         <h1>Star Allele Search</h1>
 
         <form method="GET" action="">
-            <input type="text" name="search">
+            <input type="text" name="search" placeholder="e.g. CYP2C19*2">
             <button type="submit">
                 Search
             </button>
@@ -24,7 +28,7 @@
         {% endfor %}
     </div>
 
-    {% if info %}   
+    {% if info or drug_groups %}   
 
     <!--Splitting up the website into two columns-->
     <div class="columns">
@@ -63,69 +67,121 @@
             <tr>
                 <th>MANE Select Transcript
                 <span class="info" tabindex="0" data-tip="Information retrieved from VariantValidator">ⓘ</span></th>
-                    <td>{{ transcript }}</td>
+                    <td>{{ transcript|default:"Not available" }}</td>
             </tr>
 
+            <tr>
             {% for variant in allele.variants %}
-
-                <tr>
-                    <th>HGVS</th>
-                    <td>{{ variant.hgvs }}</td>
-                </tr>
-
-                <tr>
-                    <th>References</th>
-                    <td>{% for publication in allele.references %}
-                        {{ publication.citation }} <a href="{{ publication.url }}">{{ publication.url }}</a><br>
-                        {% endfor %}
-                    </td>
-                </tr>
-
+                <th>HGVS</th>
+                <td>{{ variant.hgvs }}</td>
             {% endfor %} 
+            </tr>
+
+            {% if allele.references %}
+            <tr>
+                <td colspan="2">
+                    <div class="refs-title">Literature</div>
+                    <ul class="refs">
+                        {% for publication in allele.references %}
+                            {% if publication.url %}
+                            <li>
+                                {{ publication.citation }} <br>
+                                <a href="{{ publication.url }}">{{ publication.url }}</a>
+                            </li>
+                            {% endif %}
+                        {% endfor %}
+                    </ul>
+                </td>
+            </tr>
+            {% endif %}
+
         </table>
         {% endfor %}
         </section>
 
-        <!--Drug information on the right of the website-->       
+    <!--
+    AI Declaration 
+    Tool: Claude Sonnet 5.5 (Anthropic)
+    Use: Helped build the drug and findings table below (dropdowns, tags and legend).
+         Reviewed and adapted by Mariam (Liyamu).
+    Date: 27 November 2026
+    --> 
         <section class="drug_info">
 
-        <table>
-            <thead>
-                <tr>
-                    <th>Drug</th>
-                    <th>Association</th>
-                    <th>Related Guidelines</th>
-                </tr>
-            </thead>
-  
-            <tbody>
-                <tr>
-                    <td>Clopidogrel</td>
-                    <td>The CYP2C19*2 allele is assigned as a no function allele by CPIC. 
-                        Patients carrying the CYP2C19*2 allele in combination with a no, decreased, 
-                        normal, or increased function allele who are treated with clopidogrel may 
-                        have decreased platelet inhibition and increased residual platelet aggregation
-                         as compared to patients with two normal function alleles. However, conflicting
-                          evidence has been reported. Other genetic and clinical factors may also influence
-                           platelet inhibition.</td>
-                    <td>
-                        <ol>Avoid clopidogrel use in patients who are CYP2C19 poor metabolizers and are undergoing 
-                            percutaneous coronary intervention, stroke or TIA. For CYP2C19 intermediate metabolizers
-                             who are undergoing percutaneous coronary intervention, stroke, or TIA, choose an alternative
-                              drug or double the dose to 150 mg/day (600 mg loading dose). No action is required for 
-                              patients who are CYP2C19 ultra-rapid metabolizers.<a href="This is a link">This is a link</a></ol>
-                        <ol>This is guideline 2<a href="Link to something">This is a link</a></ol>
-                    </td>
+            <table>
+                <thead>
+                    <tr>
+                        <th>Drug</th>
+                        <th>Findings</th>
+                    </tr>
+                </thead>
+                <tbody>
+                {% for drug in drug_groups %}
+                    <tr>
+                        <td>
+                            {{ drug.drugs|join:", " }}<br>
+                            <span class="count">{{ drug.findings|length }} finding{{ drug.findings|length|pluralize }}</span>
+                        </td>
+                        <td>
+                            {% for finding in drug.findings %}
+                            <details class="finding">
+                                <summary>
+                                    {% for cat in finding.categories %}
+                                        <span class="tag tag-{{ cat|slugify }}">{{ cat }}</span>
+                                    {% endfor %}
 
-                    <td>
+                                </summary>
+                                <div class="finding-body">
 
-                    </td>
+                                    <div class="finding-label">Summary</div>
+                                    {% if finding.phenotype %}
+                                        <p>{{ finding.phenotype }}</p>
+                                    {% else %}
+                                        <p class="not-available">Not available</p>
+                                    {% endif %}
 
-                </tr>
-            </tbody>
-        </table>
+                                    <div class="finding-label">Associated diseases</div>
+                                    {% if finding.diseases %}
+                                        <p>{{ finding.diseases|join:", " }}</p>
+                                    {% else %}
+                                        <p class="not-available">Not available</p>
+                                    {% endif %}
+
+                                    <div class="finding-label">Related guidelines</div>
+                                    {% for guideline in finding.guidelines %}
+                                        <details>
+                                            <summary>{{ guideline.name }}</summary>
+                                            <div>
+                                                {{ guideline.summaryMarkdown.html|safe }}
+                                                <a href="{{ guideline.url }}">View on ClinPGx</a>
+                                            </div>
+                                        </details>
+                                    {% empty %}
+                                        <p class="not-available">No guidelines available</p>
+                                    {% endfor %}
+
+                                </div>
+                            </details>
+                            {% endfor %}
+                        </td>
+                    </tr>
+                {% endfor %}
+                </tbody>
+            </table>
+
+            <div class="legend">
+            <span class="legend-title">Association type:</span>
+            <span class="tag tag-efficacy">Efficacy</span>
+            <span class="tag tag-dosage">Dosage</span>
+            <span class="tag tag-toxicityadr">Toxicity</span>
+            <span class="tag tag-other">Other</span>
+            <span><span class="tag tag-pd">Pharmacodynamics (PD)</span>
+            <span class="tag tag-metabolismpk">Metabolism/Pharmacokinetics(PK)</span>
+            </div>
 
         </section>
+
+<!-- End of AI declaration --> 
 
     </div>
 
