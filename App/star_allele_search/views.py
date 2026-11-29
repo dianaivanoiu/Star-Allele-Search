@@ -1,97 +1,138 @@
 import requests
 from django.shortcuts import render
-
+from django.core.cache import cache
+import logging
 
 from .module.pharmvar_json import get_pharmvar_json
 from .module.hgnc_id import main_hgnc
 from .module.vv_validation import validate_pharmvar_result
 from .module.clinpgx_aggregate import group_clinpgx_results
-from django.core.cache import cache
+
+logger = logging.getLogger(__name__)
+
+#Defining the time constants
+one_day = 60 * 60 * 24
+thirty_days = one_day * 30
+
 
 def home(request):
     query = request.GET.get('search')
+    star_allele = None
     allele_info = None
     hgnc_id = None
     transcript = None
-    drug_groups = []
+    drug_groups = None
+    errors = {}
 
     if query:
+        star_allele = valid_star_allele(query)
 
-        allele_info_key = f"PharmVar:{query.strip().upper()}"
-        allele_info = cache.get(allele_info_key)
-        if allele_info is None:
-            try:
-                allele_info = get_pharmvar_json(query)
-                cache.set(allele_info_key, allele_info, 60 * 60 * 24 * 30)
-            except requests.exceptions.RequestException as e:
-                print("PHARMVAR ERROR:", e)
-                allele_info = None
-
-        hgnc_key = f"HGNC:{query.strip().upper()}"
-        hgnc_id = cache.get(hgnc_key)
-        if hgnc_id is None:
-            try:
-                hgnc_id = main_hgnc(query)
-                #Cache file retained for 30 days
-                cache.set(hgnc_key, hgnc_id, 60 * 60 * 24 * 30)
-            except (requests.exceptions.RequestException, KeyError):
-                hgnc_id = None
-
-        mane_key = f"MANE_Select:{query.strip().upper()}"
-        transcript = cache.get(mane_key)
-        if transcript is None and allele_info:
-            try:
-                vv = validate_pharmvar_result(allele_info)
-                for value in vv.values():
-                    transcript = value["hgvs_transcript_variant"]
-                    #Cache file retained for 30 days
-                    cache.set(mane_key, transcript, 60 * 60 * 24 * 30)
-                    break
-            except (requests.exceptions.RequestException, ValueError, KeyError):
-                transcript = None
-
-        clinpgx_key = f"clinpgx:{query.strip().upper()}"
-        drug_groups = cache.get(clinpgx_key)
-        if drug_groups is None:
-            try:
-                drug_groups = group_clinpgx_results(query)
-                #Cache file retained for 30 days
-                cache.set(clinpgx_key, drug_groups, 60 * 60 * 24 * 30)
-            except (requests.exceptions.RequestException, KeyError, IndexError):
-                drug_groups = []
-            
+    if star_allele:
+        allele_info = fetch_pharmvar(star_allele, errors)
+        hgnc_id = fetch_hgnc(star_allele, errors)
+        transcript = fetch_mane_select(star_allele, allele_info, errors)
+        drug_groups = fetch_clinpgx(star_allele, errors)
+ 
     return render(request, 'home.html', {'query': query,
+                                         'valid': star_allele,
                                          'info': allele_info,
                                          'hgnc_id': hgnc_id,
                                          'transcript': transcript,
                                          'drug_groups': drug_groups,
+                                         'errors': errors,
                                          })
 
 
-# import json
-# from pathlib import Path
-# #The below function takes in a json file
-# def home(request):
-#     query = request.GET.get('search')
-#     allele_info = None
+def cache_duration(key, item, duration=thirty_days):
+    """
+    Save an item in the cache for `duration` seconds (default 30 days).
+    """
+    cache.set(key, item, duration)
 
-#     if query:
-#         allele_file = Path(__file__).resolve().parent/f"{query}.json"
-#         if allele_file.is_file():
-#             with open(allele_file, encoding="utf-8") as f:
-#                 allele_info = json.load(f)
+def valid_star_allele(search_query):
+    """
+    Return the cleaned allele name (e.g. CYP2C19*2), or None if invalid.
+    """
+    query = "".join(search_query.upper().split())
+    gene, star, number = query.partition("*")
+    if gene.isalnum() and star == "*" and number.isdigit():
+        return query
+    return None
 
-#     return render(request, 'home.html', {'query': query, 'info': allele_info})
+def fetch_pharmvar(star_allele, errors):
+    """
+    Return PharmVar data for the allele, from the cache if saved.
+    """
+    key = f"PharmVar:{star_allele}"
+    allele_info = cache.get(key)
+    if allele_info is None:
+        try:
+            allele_info = get_pharmvar_json(star_allele)
+            #Only saves if allele_info holds data
+            if allele_info:
+                #Cache file retained for 30 days by default
+                cache_duration(key, allele_info)
+        except requests.exceptions.RequestException as e:
+            logger.error("PharmVar Error: %s", e)
+            errors["pharmvar"] = "PharmVar data could not be loaded."
+    return allele_info
+
+def fetch_hgnc(star_allele, errors):
+    """
+    Return the HGNC ID for the allele, from the cache if saved.
+    """
+    key = f"HGNC:{star_allele}"
+    hgnc_id = cache.get(key)
+    if hgnc_id is None:
+        try:
+            hgnc_id = main_hgnc(star_allele)
+            #Only saves if hgnc_id holds data
+            if hgnc_id:
+                #Cache file retained for 30 days by default
+                cache_duration(key, hgnc_id)
+        except (requests.exceptions.RequestException, KeyError) as e:
+            logger.error("HGNC Error: %s", e)
+            errors["hgnc"] = "HGNC data could not be loaded."
+    return hgnc_id
+
+def fetch_mane_select(star_allele, allele_info, errors):
+    """
+    Return the MANE Select transcript from VariantValidator, from the cache if saved.
+    """
+    key = f"MANE_Select:{star_allele}"
+    transcript = cache.get(key)
+    if transcript is None and allele_info:
+        try:
+            vv = validate_pharmvar_result(allele_info)
+            for value in vv.values():
+                transcript = value["hgvs_transcript_variant"]
+                #Only saves if transcript holds data
+                if transcript:
+                    #Cache file retained for 30 days by default
+                    cache_duration(key, transcript)
+                break
+        except (requests.exceptions.RequestException, ValueError, KeyError) as e:
+            logger.error("VariantValidator Error: %s", e)
+            errors["variantvalidator"] = ("VariantValidator data could not be loaded. Refresh to try again.")
+    return transcript
+
+def fetch_clinpgx(star_allele, errors):
+    """
+    Return ClinPGx findings grouped by drug, from the cache if saved.
+    """
+    key = f"clinpgx:{star_allele}"
+    drug_groups = cache.get(key)
+    if drug_groups is None:
+        try:
+            drug_groups = group_clinpgx_results(star_allele)
+            #Only saves if drug_groups holds data
+            if drug_groups:
+                #Cache file retained for 30 days by default
+                cache_duration(key, drug_groups)
+        except (requests.exceptions.RequestException, KeyError, IndexError) as e:
+            logger.error("ClinPGx Error: %s", e)
+            errors["clinpgx"] = ("ClinPGx data could not be loaded. Refresh to try again.")
+    return drug_groups
 
 
-# Claude suggestions for more robust code
 
-#    if allele_info:
-#         try:
-#             vv = validate_pharmvar_result(allele_info)
-#             for value in vv.values():
-#                 if isinstance(value, dict) and "hgvs_transcript_variant" in value:
-#                     hgvs_transcript = value["hgvs_transcript_variant"]
-#                     break
-#         except (requests.exceptions.RequestException, KeyError, AttributeError):
-#             hgvs_transcript = None
