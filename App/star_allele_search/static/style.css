@@ -513,3 +513,19 @@ a:focus-visible {
     margin-bottom: 0.5rem;
     overflow-wrap: break-word;
 }
+
+.cell-error {
+    font-size: 0.9rem;
+}
+
+.notice {
+    max-width: 600px;
+    margin: 2rem auto;
+    padding: 1rem 1.25rem;
+    background: white;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    color: var(--text);
+    text-align: center;
+}
+
