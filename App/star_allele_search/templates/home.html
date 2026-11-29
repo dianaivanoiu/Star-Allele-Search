@@ -23,12 +23,16 @@
     </header>
 
     <div class="banner">
-        {% for allele in info %}
-            {{ allele.alleleName}}
-        {% endfor %}
+        {% if valid %}
+            {% for allele in info %}
+                {{ allele.alleleName}}
+            {% empty %}
+                {{ query }}
+            {% endfor %}
+        {% endif %}
     </div>
 
-    {% if info or drug_groups %}   
+    {% if info or drug_groups or errors %}   
 
     <!--Splitting up the website into two columns-->
     <div class="columns">
@@ -36,67 +40,69 @@
         <!--Star Allele information on the left of the website-->
         <section class="star_allele_info">
 
-        {% for allele in info %}
-
         <table>
-            <tr>
-                <th>Gene Symbol</th>
-                <td>{{ allele.geneSymbol }}</td>
-            </tr>
-
-            <tr>
-                <th>Allele Name</th>
-                <td>{{ allele.alleleName }}</td>
-            </tr>
-
-            <tr>
-                <th>PharmVar ID</th>
-                <td>{{ allele.pvId }}</td>
-            </tr>
 
             <tr>
                 <th>HGNC ID
                 <span class="info" tabindex="0" data-tip="Information retrieved from HGNC">ⓘ</span>
                 </th>
-                <td>{% if hgnc_id %}
-                    {{ hgnc_id }}
-                    {% endif %}
+                <td>{% if hgnc_id %}{{ hgnc_id }}
+                    {% elif errors.hgnc %}<span class="cell-error">{{ errors.hgnc }}</span>
+                    {% else %}Not available{% endif %}
                 </td>
             </tr>
 
             <tr>
-                <th>MANE Select Transcript
-                <span class="info" tabindex="0" data-tip="Information retrieved from VariantValidator">ⓘ</span></th>
-                    <td>{{ transcript|default:"Not available" }}</td>
+                <th>MANE Select
+                <span class="info" tabindex="0" data-tip="Information retrieved from VariantValidator">ⓘ</span>
+                </th>
+                <td>
+                    {% if transcript %}{{ transcript }}
+                    {% elif errors.variantvalidator %}<span class="cell-error">{{ errors.variantvalidator }}</span>
+                    {% else %}Not available{% endif %}
+                </td>
             </tr>
-
-            <tr>
-            {% for variant in allele.variants %}
-                <th>HGVS</th>
-                <td>{{ variant.hgvs }}</td>
-            {% endfor %} 
-            </tr>
-
-            {% if allele.references %}
-            <tr>
-                <td colspan="2">
-                    <div class="refs-title">Literature</div>
-                    <ul class="refs">
-                        {% for publication in allele.references %}
-                            {% if publication.url %}
-                            <li>
-                                {{ publication.citation }} <br>
-                                <a href="{{ publication.url }}">{{ publication.url }}</a>
-                            </li>
-                            {% endif %}
+            
+            {% with allele=info.0 %}              
+                <tr>                   
+                    <th>HGVSc</th>
+                    <td>{% for variant in allele.variants %}
+                            {{ variant.hgvs }}
+                        {% empty %}
+                            Not available
                         {% endfor %}
-                    </ul>
-                </td>
-            </tr>
-            {% endif %}
+                    </td>                   
+                </tr> 
 
-        </table>
-        {% endfor %}
+                <tr>
+                    <th>PharmVar ID</th>
+                    <td>{{ allele.pvId|default:"Not available" }}</td>
+                </tr>
+
+                <tr>
+                    <th>Gene Symbol</th>
+                    <td>{{ allele.geneSymbol|default:"Not available" }}</td>
+                </tr>
+
+                <tr>                       
+                    <td colspan="2">
+                        <div class="refs-title">Literature</div>
+                        <ul class="refs">
+                            {% for publication in allele.references %}
+                                {% if publication.url %}
+                                <li>
+                                    {{ publication.citation }} <br>
+                                    <a href="{{ publication.url }}">{{ publication.url }}</a>
+                                </li>
+                                {% endif %}
+                            {% empty %}
+                            Not available
+                            {% endfor %}
+                        </ul>
+                    </td>                       
+                </tr> 
+            {% endwith %}          
+        </table>              
         </section>
 
     <!--
@@ -116,6 +122,11 @@
                     </tr>
                 </thead>
                 <tbody>
+                <!--Loads error message if ClinPGx fetch fails-->
+                {% if errors.clinpgx %}
+                <tr><td colspan="2"><span class="cell-error">{{ errors.clinpgx }}</span></td></tr>
+                {% endif %}
+
                 {% for drug in drug_groups %}
                     <tr>
                         <td>
@@ -187,7 +198,9 @@
 
     {% elif query %}
 
+    <div class="notice">
     <p>{{ query }} is not a valid allele name</p>
+    </div>
 
     {% endif %}
 
