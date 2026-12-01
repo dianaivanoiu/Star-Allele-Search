@@ -42,3 +42,17 @@ pip install -e .
 ```python
 python App/manage.py runserver
 ```
+
+## Docker setup instructions
+
+### Star-Allele-Search can also be run using Docker.
+Build the Docker image
+docker build -t star-allele-search .
+Run the container
+docker run --rm -p 8000:8000 star-allele-search
+Access the application
+Open http://localhost:8000 in your browser.
+Stop the container
+Press Ctrl+C in the terminal.
+
+
