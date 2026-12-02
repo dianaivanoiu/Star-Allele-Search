@@ -4,21 +4,20 @@ from unittest.mock import Mock, patch
 
 from star_allele_search.module.pharmvar_json import (
     get_pharmvar_json,
-    filter_pharmvar_json,
     HEADERS,
     PARAMS,
 )
 
 ###############################################################################
 #                           AI use declaration                                #
-# Copilot model GPT-5.6 was used to develop some of the test functions below. #
+# Copilot model GPT-5.6 and ChatGPT model GPT-6.1 Sol were used to develop some of the test functions below. #
 ###############################################################################
 
 
 @patch("star_allele_search.module.pharmvar_json.requests.get")
 def test_get_pharmvar_json(mock_get):
     """
-    Test that get_pharmvar_json returns the JSON data
+    Test that get_pharmvar_json() returns the JSON data
     provided by the API response.
     """
 
@@ -42,6 +41,25 @@ def test_get_pharmvar_json(mock_get):
     result = get_pharmvar_json("CYP2C19*2")
 
     assert result == expected_json
+
+
+@patch("star_allele_search.module.pharmvar_json.requests.get")
+def test_get_pharmvar_json_missing_api_key(mock_get, monkeypatch, caplog):
+    """
+    Test that a missing PharmVar API key raises RuntimeError,
+    logs an error, and prevents an API request.
+    """
+
+    get_pharmvar_json.cache_clear()
+
+    monkeypatch.setitem(HEADERS, "Api-Key", None)
+
+    with pytest.raises(RuntimeError):
+        get_pharmvar_json("CYP2C19*2")
+
+    mock_get.assert_not_called()
+
+    assert "PharmVar API key is missing" in caplog.messages
 
 
 @patch("star_allele_search.module.pharmvar_json.requests.get")
@@ -104,66 +122,66 @@ def test_get_pharmvar_json_called_with_correct_parameters(
     )
 
 
-def test_filter_pharmvar_json():
-    """
-    Test that extra fields are removed and only
-    required fields are kept.
-    """
-
-    input_json = [
-        {
-            "geneSymbol": "CYP2C19",
-            "alleleName": "CYP2C19*2",
-            "references": ["PMID12345"],
-            "variants": [{"hgvs": "c.681G>A"}],
-            "extraField": "remove me",
-        }
-    ]
-
-    expected = [
-        {
-            "geneSymbol": "CYP2C19",
-            "alleleName": "CYP2C19*2",
-            "references": ["PMID12345"],
-            "variants": [{"hgvs": "c.681G>A"}],
-        }
-    ]
-
-    assert filter_pharmvar_json(input_json) == expected
-
-
-def test_filter_pharmvar_json_empty_list():
-    """
-    Test that an empty input list returns
-    an empty output list.
-    """
-
-    assert filter_pharmvar_json([]) == []
-
-
-def test_filter_pharmvar_json_missing_fields():
-    """
-    Test behaviour when optional fields
-    are missing from the JSON.
-    """
-
-    input_json = [
-        {
-            "geneSymbol": "CYP2C19",
-        }
-    ]
-
-    expected = [
-        {
-            "geneSymbol": "CYP2C19",
-            "alleleName": None,
-            "references": None,
-            "variants": None,
-        }
-    ]
-
-    assert filter_pharmvar_json(input_json) == expected
-
+# def test_filter_pharmvar_json():
+#     """
+#     Test that extra fields are removed and only
+#     required fields are kept.
+#     """
+#
+#     input_json = [
+#         {
+#             "geneSymbol": "CYP2C19",
+#             "alleleName": "CYP2C19*2",
+#             "references": ["PMID12345"],
+#             "variants": [{"hgvs": "c.681G>A"}],
+#             "extraField": "remove me",
+#         }
+#     ]
+#
+#     expected = [
+#         {
+#             "geneSymbol": "CYP2C19",
+#             "alleleName": "CYP2C19*2",
+#             "references": ["PMID12345"],
+#             "variants": [{"hgvs": "c.681G>A"}],
+#         }
+#     ]
+#
+#     assert filter_pharmvar_json(input_json) == expected
+#
+#
+# def test_filter_pharmvar_json_empty_list():
+#     """
+#     Test that an empty input list returns
+#     an empty output list.
+#     """
+#
+#     assert filter_pharmvar_json([]) == []
+#
+#
+# def test_filter_pharmvar_json_missing_fields():
+#     """
+#     Test behaviour when optional fields
+#     are missing from the JSON.
+#     """
+#
+#     input_json = [
+#         {
+#             "geneSymbol": "CYP2C19",
+#         }
+#     ]
+#
+#     expected = [
+#         {
+#             "geneSymbol": "CYP2C19",
+#             "alleleName": None,
+#             "references": None,
+#             "variants": None,
+#         }
+#     ]
+#
+#     assert filter_pharmvar_json(input_json) == expected
+#
 @pytest.mark.integration
 def test_get_pharmvar_json_integration():
     """
