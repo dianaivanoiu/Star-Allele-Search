@@ -74,7 +74,7 @@ def fetch_pharmvar(star_allele, errors):
                 cache_duration(key, allele_info)
         except requests.exceptions.RequestException as e:
             logger.error("PharmVar Error: %s", e)
-            errors["pharmvar"] = "PharmVar data could not be loaded."
+            errors["pharmvar"] = "PharmVar data could not be loaded. Refresh to try again."
     return allele_info
 
 def fetch_hgnc(star_allele, errors):
@@ -92,7 +92,7 @@ def fetch_hgnc(star_allele, errors):
                 cache_duration(key, hgnc_id)
         except (requests.exceptions.RequestException, KeyError) as e:
             logger.error("HGNC Error: %s", e)
-            errors["hgnc"] = "HGNC data could not be loaded."
+            errors["hgnc"] = "HGNC data could not be loaded. Refresh to try again."
     return hgnc_id
 
 def fetch_mane_select(star_allele, allele_info, errors):
