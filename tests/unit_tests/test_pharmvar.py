@@ -1,6 +1,6 @@
 import pytest
-import os
 from unittest.mock import Mock, patch
+import requests
 
 from star_allele_search.module.pharmvar_json import (
     get_pharmvar_json,
@@ -10,12 +10,13 @@ from star_allele_search.module.pharmvar_json import (
 
 ###############################################################################
 #                           AI use declaration                                #
-# Copilot model GPT-5.6 and ChatGPT model GPT-6.1 Sol were used to develop some of the test functions below. #
+# Copilot model GPT-5.6 and ChatGPT model GPT-6.1 Sol were used               #
+# to assist with the development of some of the test functions below          #
 ###############################################################################
 
 
 @patch("star_allele_search.module.pharmvar_json.requests.get")
-def test_get_pharmvar_json(mock_get):
+def test_get_pharmvar_json(mock_get, monkeypatch):
     """
     Test that get_pharmvar_json() returns the JSON data
     provided by the API response.
@@ -63,7 +64,7 @@ def test_get_pharmvar_json_missing_api_key(mock_get, monkeypatch, caplog):
 
 
 @patch("star_allele_search.module.pharmvar_json.requests.get")
-def test_get_pharmvar_json_uses_correct_url(mock_get):
+def test_get_pharmvar_json_uses_correct_url(mock_get, monkeypatch):
     """
     Test that the correct PharmVar URL is constructed.
     """
@@ -77,6 +78,7 @@ def test_get_pharmvar_json_uses_correct_url(mock_get):
         }
     ]
 
+    monkeypatch.setitem(HEADERS, "Api-Key", "test-key")
     mock_response = Mock()
     mock_response.json.return_value = expected_json
     mock_response.raise_for_status.return_value = None
@@ -96,9 +98,7 @@ def test_get_pharmvar_json_uses_correct_url(mock_get):
 
 
 @patch("star_allele_search.module.pharmvar_json.requests.get")
-def test_get_pharmvar_json_called_with_correct_parameters(
-    mock_get,
-):
+def test_get_pharmvar_json_called_with_correct_parameters(mock_get,monkeypatch):
     """
     Test that the correct URL, headers, params and timeout
     are sent to requests.get().
@@ -106,6 +106,7 @@ def test_get_pharmvar_json_called_with_correct_parameters(
 
     get_pharmvar_json.cache_clear()
 
+    monkeypatch.setitem(HEADERS, "Api-Key", "test-key")
     mock_response = Mock()
     mock_response.json.return_value = []
     mock_response.raise_for_status.return_value = None
@@ -120,6 +121,96 @@ def test_get_pharmvar_json_called_with_correct_parameters(
         params=PARAMS,
         timeout=30,
     )
+
+@patch("star_allele_search.module.pharmvar_json.requests.get")
+def test_get_pharmvar_json_timeout(mock_get, monkeypatch,caplog):
+    """
+    Test that a PharmVar request timeout is logged
+    and the Timeout exception is re-raised.
+    """
+
+    get_pharmvar_json.cache_clear()
+
+    monkeypatch.setitem(HEADERS, "Api-Key", "test-key")
+    mock_get.side_effect = requests.exceptions.Timeout("Request timed out")
+
+    allele = "CYP2C19*2"
+
+    with pytest.raises(requests.exceptions.Timeout):
+        get_pharmvar_json(allele)
+
+    mock_get.assert_called_once()
+
+    assert f"PharmVar API request for {allele} timed out" in caplog.messages
+
+
+@patch("star_allele_search.module.pharmvar_json.requests.get")
+def test_get_pharmvar_json_connection_error(mock_get, monkeypatch,caplog):
+    """
+    Test that a PharmVar connection failure is logged
+    and the ConnectionError exception is re-raised
+    """
+
+    get_pharmvar_json.cache_clear()
+
+    monkeypatch.setitem(HEADERS, "Api-Key", "test-key")
+    mock_get.side_effect = requests.exceptions.ConnectionError("Connection failed")
+
+    with pytest.raises(requests.exceptions.ConnectionError):
+        get_pharmvar_json("CYP2C19*2")
+
+    mock_get.assert_called_once()
+
+    assert "Connection to PharmVar API failed" in caplog.messages
+
+
+@patch("star_allele_search.module.pharmvar_json.requests.get")
+def test_get_pharmvar_json_http_error(mock_get, monkeypatch, caplog):
+    """
+    Test that a PharmVar HTTP error is logged and re-raised
+    """
+
+    get_pharmvar_json.cache_clear()
+
+    monkeypatch.setitem(HEADERS, "Api-Key", "test-key")
+    mock_response = Mock()
+    mock_response.status_code = 500
+    mock_response.raise_for_status.side_effect = requests.exceptions.HTTPError("Server error")
+    mock_get.return_value = mock_response
+
+    allele = "CYP2C19*2"
+
+    with pytest.raises(requests.exceptions.HTTPError):
+        get_pharmvar_json(allele)
+
+    mock_get.assert_called_once()
+
+    assert f"Lookup for {allele} failed with status {mock_response.status_code}" in caplog.messages
+
+
+@patch("star_allele_search.module.pharmvar_json.requests.get")
+def test_get_pharmvar_json_invalid_json(mock_get, monkeypatch, caplog):
+    """
+    Test that an invalid JSON response is logged and
+    JSONDecodeError is re-raised
+    """
+    get_pharmvar_json.cache_clear()
+
+    monkeypatch.setitem(HEADERS, "Api-Key", "test-key")
+    mock_response = Mock()
+    mock_response.raise_for_status.return_value = None
+    mock_get.return_value = mock_response
+
+    mock_response.json.side_effect = requests.exceptions.JSONDecodeError("Invalid JSON", "not JSON", 0)
+
+    allele = "CYP2C19*2"
+
+    with pytest.raises(requests.exceptions.JSONDecodeError):
+        get_pharmvar_json(allele)
+
+    mock_get.assert_called_once()
+
+    assert f"PharmVar API request for {allele} returns invalid JSON" in caplog.messages
 
 
 # def test_filter_pharmvar_json():
