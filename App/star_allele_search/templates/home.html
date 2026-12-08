@@ -41,6 +41,12 @@
         <section class="star_allele_info">
 
         <table>
+        {% with allele=info.0 %}
+
+            <tr>
+                <th>Gene Symbol</th>
+                <td>{{ allele.geneSymbol|default:"Not available" }}</td>
+            </tr>
 
             <tr>
                 <th>HGNC ID
@@ -53,55 +59,52 @@
             </tr>
 
             <tr>
+                <th>PharmVar ID</th>
+                <td>{{ allele.pvId|default:"Not available" }}</td>
+            </tr>
+
+             <tr>                   
+                <th>HGVSg</th>
+                <td>{% for variant in allele.variants %}
+                        {{ variant.hgvs }}
+                    {% empty %}
+                        Not available
+                    {% endfor %}
+                </td>                   
+            </tr> 
+
+            <tr>
                 <th>MANE Select
                 <span class="info" tabindex="0" data-tip="Information retrieved from VariantValidator">ⓘ</span>
                 </th>
-                <td>
-                    {% if transcript %}{{ transcript }}
-                    {% elif errors.variantvalidator %}<span class="cell-error">{{ errors.variantvalidator }}</span>
-                    {% else %}Not available{% endif %}
+                <td>{% for transcript in transcripts %}
+                        {{ transcript }}<br>
+                    {% empty %}
+                        {% if errors.variantvalidator %}
+                            <span class="cell-error">{{ errors.variantvalidator }}</span>
+                        {% else %}Not available{% endif %}
+                    {% endfor %}
                 </td>
             </tr>
             
-            {% with allele=info.0 %}              
-                <tr>                   
-                    <th>HGVSc</th>
-                    <td>{% for variant in allele.variants %}
-                            {{ variant.hgvs }}
+            <tr>                       
+                <td colspan="2">
+                    <div class="refs-title">Literature</div>
+                    <ul class="refs">
+                        {% for publication in allele.references %}
+                            {% if publication.url %}
+                            <li>
+                                {{ publication.citation }} <br>
+                                <a href="{{ publication.url }}">{{ publication.url }}</a>
+                            </li>
+                            {% endif %}
                         {% empty %}
-                            Not available
+                        Not available
                         {% endfor %}
-                    </td>                   
-                </tr> 
-
-                <tr>
-                    <th>PharmVar ID</th>
-                    <td>{{ allele.pvId|default:"Not available" }}</td>
-                </tr>
-
-                <tr>
-                    <th>Gene Symbol</th>
-                    <td>{{ allele.geneSymbol|default:"Not available" }}</td>
-                </tr>
-
-                <tr>                       
-                    <td colspan="2">
-                        <div class="refs-title">Literature</div>
-                        <ul class="refs">
-                            {% for publication in allele.references %}
-                                {% if publication.url %}
-                                <li>
-                                    {{ publication.citation }} <br>
-                                    <a href="{{ publication.url }}">{{ publication.url }}</a>
-                                </li>
-                                {% endif %}
-                            {% empty %}
-                            Not available
-                            {% endfor %}
-                        </ul>
-                    </td>                       
-                </tr> 
-            {% endwith %}          
+                    </ul>
+                </td>                       
+            </tr> 
+        {% endwith %}          
         </table>              
         </section>
 
