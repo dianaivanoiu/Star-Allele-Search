@@ -20,7 +20,7 @@ def home(request):
     star_allele = None
     allele_info = None
     hgnc_id = None
-    transcript = None
+    transcripts = None
     drug_groups = None
     errors = {}
 
@@ -30,14 +30,14 @@ def home(request):
     if star_allele:
         allele_info = fetch_pharmvar(star_allele, errors)
         hgnc_id = fetch_hgnc(star_allele, errors)
-        transcript = fetch_mane_select(star_allele, allele_info, errors)
+        transcripts = fetch_mane_select(star_allele, allele_info, errors)
         drug_groups = fetch_clinpgx(star_allele, errors)
  
     return render(request, 'home.html', {'query': query,
                                          'valid': star_allele,
                                          'info': allele_info,
                                          'hgnc_id': hgnc_id,
-                                         'transcript': transcript,
+                                         'transcripts': transcripts,
                                          'drug_groups': drug_groups,
                                          'errors': errors,
                                          })
@@ -100,21 +100,19 @@ def fetch_mane_select(star_allele, allele_info, errors):
     Return the MANE Select transcript from VariantValidator, from the cache if saved.
     """
     key = f"MANE_Select:{star_allele}"
-    transcript = cache.get(key)
-    if transcript is None and allele_info:
+    transcripts = cache.get(key)
+    if transcripts is None and allele_info:
         try:
             vv = validate_pharmvar_result(allele_info)
-            for value in vv.values():
-                transcript = value["hgvs_transcript_variant"]
-                #Only saves if transcript holds data
-                if transcript:
-                    #Cache file retained for 30 days by default
-                    cache_duration(key, transcript)
-                break
+            transcripts = [value["hgvs_transcript_variant"]for value in vv]
+            #Only saves if transcript holds data
+            if transcripts:
+                #Cache file retained for 30 days by default
+                cache_duration(key, transcripts)
         except (requests.exceptions.RequestException, ValueError, KeyError) as e:
             logger.error("VariantValidator Error: %s", e)
             errors["variantvalidator"] = ("VariantValidator data could not be loaded. Refresh to try again.")
-    return transcript
+    return transcripts
 
 def fetch_clinpgx(star_allele, errors):
     """
