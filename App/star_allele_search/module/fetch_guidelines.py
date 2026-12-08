@@ -1,4 +1,10 @@
 #!/usr/bin/env python3
+
+###################################################################################################################################
+# AI use declaration
+# Copilot powered by GPT-5 was used to develop most of the functions and was amended manually. Amendments indicated using #"edit"
+###################################################################################################################################
+
 """
 fetch_guidelines.py
 
@@ -11,19 +17,24 @@ Workflow
 3. Extract all related GuidelineAnnotation IDs.
 4. Retrieve each GuidelineAnnotation from ClinPGx.
 5. Extract:
-    - summaryMarkdown
-    - textMarkdown
-    - hyperlinks contained in the HTML
+   - summaryMarkdown
+   - textMarkdown
+   - hyperlinks contained in the HTML
 6. Group guidelines under their originating accession.
 7. Return a JSON-serialisable dictionary.
-
 """
 
 import requests
+import logging
 from functools import lru_cache
 from bs4 import BeautifulSoup
 
+
+logger = logging.getLogger(__name__)
+
+
 BASE_URL = "https://api.clinpgx.org/v1"
+
 
 @lru_cache()
 def extract_links(html):
@@ -33,19 +44,12 @@ def extract_links(html):
     Parameters
     ----------
     html : str
+        HTML content.
 
     Returns
     -------
     list[dict]
-
-    Example
-    -------
-    [
-        {
-            "text": "2022 supplement",
-            "url": "https://..."
-        }
-    ]
+        Extracted hyperlinks.
     """
 
     soup = BeautifulSoup(
@@ -71,38 +75,90 @@ def extract_links(html):
 
     return links
 
+
 @lru_cache()
-def get_guideline(
-    guideline_id,
-):
+def get_guideline(guideline_id):
     """
     Retrieve a ClinPGx GuidelineAnnotation.
 
     Parameters
     ----------
     guideline_id : str
+        Guideline annotation ID.
 
     Returns
     -------
     dict
         GuidelineAnnotation JSON.
+
+    Raises
+    ------
+    requests.exceptions.Timeout
+        If the API request times out.
+
+    requests.exceptions.ConnectionError
+        If connection to ClinPGx fails.
+
+    requests.exceptions.HTTPError
+        If ClinPGx returns an HTTP 4xx or 5xx response.
+
+    requests.exceptions.JSONDecodeError
+        If the response is not valid JSON.
+
+    Notes
+    -----
+    Successful results are cached in memory.
     """
 
-    response = requests.get(
-        f"{BASE_URL}/data/guidelineAnnotation/{guideline_id}",
-        timeout=30,
+    logger.info(f"Requesting ClinPGx guideline {guideline_id}")
+
+    url = f"{BASE_URL}/data/guidelineAnnotation/{guideline_id}"
+
+    try:
+        response = requests.get(
+            url,
+            timeout=30,
+        )
+
+        response.raise_for_status()
+
+    except requests.exceptions.Timeout:
+        logger.exception(
+            f"ClinPGx API request for {guideline_id} timed out, please try again." # Edit
+        )
+        raise
+
+    except requests.exceptions.ConnectionError:
+        logger.exception(
+            f"Connection to ClinPGx API failed for {guideline_id}, please try again"
+        )
+        raise
+
+    except requests.exceptions.HTTPError:
+        logger.exception(
+            f"Lookup for {guideline_id} failed with status {response.status_code}"
+        )
+        raise
+
+    try:
+        data = response.json()
+
+    except requests.exceptions.JSONDecodeError:
+        logger.exception(
+            f"ClinPGx API request for {guideline_id} returned invalid JSON"
+        )
+        raise
+
+    logger.info(
+        f"Successfully retrieved guideline {guideline_id} from ClinPGx"
     )
 
-    response.raise_for_status()
+    return data["data"]
 
-    return response.json()["data"]
 
-def build_guideline_catalog(
-    clinpgx_response,
-):
+def build_guideline_catalog(clinpgx_response):
     """
-    Build a guideline catalogue grouped
-    by accession.
+    Build a guideline catalogue grouped by accession.
 
     Parameters
     ----------
@@ -116,6 +172,8 @@ def build_guideline_catalog(
         JSON-serialisable structure
         grouped by accession.
     """
+
+    logger.info("Building ClinPGx guideline catalogue")
 
     results = {
         "accessions": []
@@ -140,96 +198,81 @@ def build_guideline_catalog(
             []
         ):
 
-            guideline_id = (
-                guideline_ref["id"]
-            )
+            guideline_id = guideline_ref["id"]
 
-            guideline_name = (
-                guideline_ref["name"]
-            )
+            guideline_name = guideline_ref["name"]
 
-            print(
-                f"Fetching "
-                f"{guideline_id}"
+            logger.info(
+                f"Fetching guideline {guideline_id}"
             )
 
             try:
 
-                guideline = (
-                    get_guideline(
-                        guideline_id
-                    )
+                guideline = get_guideline(
+                    guideline_id
                 )
 
                 summary = guideline.get(
                     "summaryMarkdown",
-                    {},
+                    {}
                 )
 
                 text = guideline.get(
                     "textMarkdown",
-                    {},
+                    {}
                 )
 
-                summary_html = (
-                    summary.get(
-                        "html",
-                        ""
-                    )
+                summary_html = summary.get(
+                    "html",
+                    ""
                 )
 
-                text_html = (
-                    text.get(
-                        "html",
-                        ""
-                    )
+                text_html = text.get(
+                    "html",
+                    ""
                 )
 
                 links = (
-                    extract_links(
-                        summary_html
-                    )
+                    extract_links(summary_html)
                     +
-                    extract_links(
-                        text_html
-                    )
+                    extract_links(text_html)
                 )
 
                 accession_result[
                     "guidelines"
                 ].append(
                     {
-                        "id":
-                            guideline_id,
+                        "id": guideline_id,
 
-                        "name":
-                            guideline_name,
+                        "name": guideline_name,
 
-                        "summaryMarkdown":
-                            summary,
+                        "summaryMarkdown": summary,
 
-                        "textMarkdown":
-                            text,
+                        "textMarkdown": text,
 
-                        "links":
-                            links,
+                        "links": links,
                     }
+                )
+
+                logger.info(
+                    f"Successfully processed guideline {guideline_id}"
                 )
 
             except Exception as exc:
 
+                logger.exception(
+                    f"Failed to process guideline {guideline_id}"
+                )
+
                 accession_result[
                     "guidelines"
                 ].append(
                     {
-                        "id":
-                            guideline_id,
+                        "id": guideline_id,
 
-                        "name":
-                            guideline_name,
+                        "name": guideline_name,
 
-                        "error":
-                            str(exc),
+                        "error": str(exc),
                     }
                 )
 
@@ -238,5 +281,9 @@ def build_guideline_catalog(
         ].append(
             accession_result
         )
+
+    logger.info(
+        "Finished building ClinPGx guideline catalogue"
+    )
 
     return results
