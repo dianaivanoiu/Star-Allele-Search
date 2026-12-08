@@ -130,7 +130,7 @@ def get_guideline(guideline_id):
 
     except requests.exceptions.ConnectionError:
         logger.exception(
-            f"Connection to ClinPGx API failed for {guideline_id}, please try again"
+            f"Connection to ClinPGx API failed for {guideline_id}, please try again" # Edit
         )
         raise
 
