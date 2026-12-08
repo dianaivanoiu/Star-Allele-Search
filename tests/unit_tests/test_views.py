@@ -41,7 +41,7 @@ class NotEmptyCacheFileMANE:
     A pretend cache that has something saved
     """
     def get(self, key):
-        return "NM_000769.4:c.681G>A"
+        return ["NM_000769.4:c.681G>A"]
 
     def set(self, key, value, timeout):
         pass
@@ -68,7 +68,7 @@ def test_home_no_search(client):
     assert response.context["valid"] is None
     assert response.context["info"] is None
     assert response.context["hgnc_id"] is None
-    assert response.context["transcript"] is None
+    assert response.context["transcripts"] is None
     assert response.context["drug_groups"] is None
     assert response.context["errors"] == {}
 
@@ -89,7 +89,7 @@ def test_home_valid_search(client, monkeypatch):
     assert response.context["valid"] == "CYP2C19*2"
     assert response.context["info"] == test_data_pharmvar
     assert response.context["hgnc_id"] == "HGNC:2621"
-    assert response.context["transcript"] == "NM_000769.4:c.681G>A"
+    assert response.context["transcripts"] == "NM_000769.4:c.681G>A"
     assert response.context["drug_groups"] == test_data_clinpgx
     assert response.context["errors"] == {}
 
@@ -111,7 +111,7 @@ def test_home_invalid_search(client, monkeypatch):
     assert response.context["valid"] is None
     assert response.context["info"] is None
     assert response.context["hgnc_id"] is None
-    assert response.context["transcript"] is None
+    assert response.context["transcripts"] is None
     assert response.context["drug_groups"] is None
     assert response.context["errors"] == {}
     assert "cyp2c19*2.001 is not a valid allele name." in response.content.decode()
@@ -236,7 +236,7 @@ def test_fetch_hgnc_requestexception(monkeypatch):
 
 def test_fetch_mane_select_empty_cache(monkeypatch):
 
-    pretend_vv = {"key": {"hgvs_transcript_variant": "NM_000769.4:c.681G>A"}}
+    pretend_vv = [{"hgvs_transcript_variant": "NM_000769.4:c.681G>A"}]
     monkeypatch.setattr(views, "validate_pharmvar_result", lambda allele_info: pretend_vv)
     monkeypatch.setattr(views, "cache", EmptyCacheFile())
 
@@ -244,7 +244,7 @@ def test_fetch_mane_select_empty_cache(monkeypatch):
     errors = {}
     result = fetch_mane_select("CYP2C19*2", test_data, errors)
 
-    assert result == "NM_000769.4:c.681G>A"
+    assert result == ["NM_000769.4:c.681G>A"]
     assert errors == {}
 
 
@@ -256,7 +256,7 @@ def test_fetch_mane_select_cached_file(monkeypatch):
     errors = {}
     result = fetch_mane_select("CYP2C19*2", test_data, errors)
 
-    assert result == "NM_000769.4:c.681G>A"
+    assert result == ["NM_000769.4:c.681G>A"]
     assert errors == {}
 
 

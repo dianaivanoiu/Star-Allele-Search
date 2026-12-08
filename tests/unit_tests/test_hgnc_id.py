@@ -1,6 +1,7 @@
 import pytest
 
 from star_allele_search.module.hgnc_id import *
+from star_allele_search.module import hgnc_id as hgnc_module
 
 class FakeResponse():
     """
@@ -36,8 +37,24 @@ def test_get_hgnc_json(monkeypatch):
 
     result = get_hgnc_json(" cyp2c19*2 ")
 
-    assert address == "https://rest.genenames.org/fetch/symbol/CYP2C19"
+    assert address == ["https://rest.genenames.org/fetch/symbol/CYP2C19"]
     assert result == {"response": {"docs": [{"hgnc_id": "HGNC:2621"}]}}
 
+# End of AI Declaration
 
+def test_main_hgnc(monkeypatch):
+
+    def pretend_get_hgnc_json(gene_symbol):
+        return "pretend jason"
+
+    def pretend_get_hgnc_id(json_data):
+        assert json_data == "pretend jason"
+        return "HGNC:2621"
+
+    monkeypatch.setattr(hgnc_module, "get_hgnc_json", pretend_get_hgnc_json)
+    monkeypatch.setattr(hgnc_module, "get_hgnc_id", pretend_get_hgnc_id)
+
+    query = "CYP2C19*2"
+    result = hgnc_module.main_hgnc(query)
+    assert result == "HGNC:2621"
     
