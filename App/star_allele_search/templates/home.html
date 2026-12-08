@@ -1,3 +1,5 @@
+<!-- Mariam (Liyamu Ma): AI only used for debugging unless stated otherwise -->
+
 {% load static %}
 <!DOCTYPE html>
 <html>
@@ -41,34 +43,57 @@
         <section class="star_allele_info">
 
         <table>
+        <!--info will only have one item in its list-->
         {% with allele=info.0 %}
 
             <tr>
                 <th>Gene Symbol</th>
-                <td>{{ allele.geneSymbol|default:"Not available" }}</td>
+                <td>{% if allele.geneSymbol %}
+                        {{ allele.geneSymbol }}
+                    {% elif errors.pharmvar %}
+                        <span class="cell-error">{{ errors.pharmvar }}</span>
+                    {% else %}
+                        Not available
+                    {% endif %}                    
+                </td>
             </tr>
 
             <tr>
                 <th>HGNC ID
                 <span class="info" tabindex="0" data-tip="Information retrieved from HGNC">ⓘ</span>
                 </th>
-                <td>{% if hgnc_id %}{{ hgnc_id }}
-                    {% elif errors.hgnc %}<span class="cell-error">{{ errors.hgnc }}</span>
-                    {% else %}Not available{% endif %}
+                <td>{% if hgnc_id %}
+                        {{ hgnc_id }}
+                    {% elif errors.hgnc %}
+                        <span class="cell-error">{{ errors.hgnc }}</span>
+                    {% else %}
+                        Not available
+                    {% endif %}
                 </td>
             </tr>
 
             <tr>
                 <th>PharmVar ID</th>
-                <td>{{ allele.pvId|default:"Not available" }}</td>
+                <td>{% if allele.pvId %}
+                        {{ allele.pvId }}
+                    {% elif errors.pharmvar %}
+                        <span class="cell-error">{{ errors.pharmvar }}</span>
+                    {% else %}
+                        Not available
+                    {% endif %}
+                </td>
             </tr>
 
              <tr>                   
                 <th>HGVSg</th>
                 <td>{% for variant in allele.variants %}
-                        {{ variant.hgvs }}
+                        {{ variant.hgvs }}<br>
                     {% empty %}
-                        Not available
+                        {% if errors.pharmvar %}
+                            <span class="cell-error">{{ errors.pharmvar }}</span>
+                        {% else %}
+                            Not available
+                        {% endif %}
                     {% endfor %}
                 </td>                   
             </tr> 
@@ -80,9 +105,15 @@
                 <td>{% for transcript in transcripts %}
                         {{ transcript }}<br>
                     {% empty %}
+                        <!--Checks if function failed at VariantValidator-->
                         {% if errors.variantvalidator %}
                             <span class="cell-error">{{ errors.variantvalidator }}</span>
-                        {% else %}Not available{% endif %}
+                        <!--Checks if function failed at PharmVar, which means VariantValidaor was never queried-->
+                        {% elif errors.pharmvar %}
+                            <span class="cell-error">{{ errors.pharmvar }}</span>
+                        {% else %}
+                            Not available
+                        {% endif %}
                     {% endfor %}
                 </td>
             </tr>
@@ -99,7 +130,10 @@
                             </li>
                             {% endif %}
                         {% empty %}
-                        Not available
+                            <li>
+                                {% if errors.pharmvar %}<span class="cell-error">{{ errors.pharmvar }}</span>
+                                {% else %}Not available{% endif %}
+                            </li>
                         {% endfor %}
                     </ul>
                 </td>                       
@@ -112,7 +146,7 @@
     AI Declaration 
     Tool: Claude Sonnet 5.5 (Anthropic)
     Use: Helped build the drug and findings table below (dropdowns, tags and legend).
-         Reviewed and adapted by Mariam (Liyamu).
+         Reviewed and adapted by Mariam (Liyamu Ma).
     Date: 27 November 2026
     --> 
         <section class="drug_info">
@@ -194,7 +228,6 @@
             </div>
 
         </section>
-
 <!-- End of AI declaration --> 
 
     </div>

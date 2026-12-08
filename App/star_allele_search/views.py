@@ -1,3 +1,7 @@
+#####################################################################################
+# Mariam (Liyamu Ma): AI only used for debugging unless stated otherwise
+#####################################################################################
+
 import requests
 from django.shortcuts import render
 from django.core.cache import cache
@@ -14,7 +18,7 @@ logger = logging.getLogger(__name__)
 one_day = 60 * 60 * 24
 thirty_days = one_day * 30
 
-
+#Main function to render the website
 def home(request):
     query = request.GET.get('search')
     star_allele = None
@@ -45,6 +49,7 @@ def home(request):
 
 def cache_duration(key, item, duration=thirty_days):
     """
+    Helper function to make modifying cached file duration easier.
     Save an item in the cache for `duration` seconds (default 30 days).
     """
     cache.set(key, item, duration)
@@ -72,6 +77,7 @@ def fetch_pharmvar(star_allele, errors):
             if allele_info:
                 #Cache file retained for 30 days by default
                 cache_duration(key, allele_info)
+                logger.info("Cached file saved for %s", key)
         except requests.exceptions.RequestException as e:
             logger.error("PharmVar Error: %s", e)
             errors["pharmvar"] = "PharmVar data could not be loaded. Refresh to try again."
@@ -90,6 +96,7 @@ def fetch_hgnc(star_allele, errors):
             if hgnc_id:
                 #Cache file retained for 30 days by default
                 cache_duration(key, hgnc_id)
+                logger.info("Cached file saved for %s", key)
         except (requests.exceptions.RequestException, KeyError) as e:
             logger.error("HGNC Error: %s", e)
             errors["hgnc"] = "HGNC data could not be loaded. Refresh to try again."
@@ -109,6 +116,7 @@ def fetch_mane_select(star_allele, allele_info, errors):
             if transcripts:
                 #Cache file retained for 30 days by default
                 cache_duration(key, transcripts)
+                logger.info("Cached file saved for %s", key)
         except (requests.exceptions.RequestException, ValueError, KeyError) as e:
             logger.error("VariantValidator Error: %s", e)
             errors["variantvalidator"] = ("VariantValidator data could not be loaded. Refresh to try again.")
@@ -127,6 +135,7 @@ def fetch_clinpgx(star_allele, errors):
             if drug_groups:
                 #Cache file retained for 30 days by default
                 cache_duration(key, drug_groups)
+                logger.info("Cached file saved for %s", key)   
         except (requests.exceptions.RequestException, KeyError, IndexError) as e:
             logger.error("ClinPGx Error: %s", e)
             errors["clinpgx"] = ("ClinPGx data could not be loaded. Refresh to try again.")

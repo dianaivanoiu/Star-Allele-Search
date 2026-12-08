@@ -1,4 +1,13 @@
-import pytest
+#####################################################################################
+# AI Declaration
+# Tool: Claude Sonnet 5.5 (Anthropic)
+# Use: Helped write the the initial fake cache, fetch_hgnc and home test. I
+#      wrote the remaining tests myself using what I learnt from those examples.
+#      Claude also helped debug failing tests and error messages.
+#      Reviewed and adapted by Mariam (Liyamu).
+# Date: 8 December 2026
+#####################################################################################
+
 import requests
 from star_allele_search.views import *
 from star_allele_search import views
