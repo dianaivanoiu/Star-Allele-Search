@@ -1,5 +1,8 @@
-import pytest
+#####################################################################################
+# Mariam (Liyamu Ma): AI only used for debugging unless stated otherwise
+#####################################################################################
 
+import pytest
 from star_allele_search.module.hgnc_id import *
 from star_allele_search.module import hgnc_id as hgnc_module
 
