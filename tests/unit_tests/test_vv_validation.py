@@ -110,7 +110,7 @@ def test_authentication_request(mock_credentials, mock_session):
     mock_session.get.assert_called_once_with(
         "https://shaipup.com/market/token",
         auth=("test@example.com", "test-password"),
-        timeout=30,
+        timeout=60,
     )
 
 
@@ -221,7 +221,7 @@ def test_variantvalidator_request(mock_credentials, mock_session):
             "Content-Type": "application/json",
         },
         json=expected_payload,
-        timeout=30,
+        timeout=60,
     )
 
 

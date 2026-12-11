@@ -109,7 +109,7 @@ def test_get_guideline_uses_correct_url(
             "data/guidelineAnnotation/"
             "PA166104948"
         ),
-        timeout=30,
+        timeout=60,
     )
 
 
