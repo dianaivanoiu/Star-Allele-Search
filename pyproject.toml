@@ -124,3 +124,5 @@ build-backend = "setuptools.build_meta"
 markers = [
     "integration: integration tests requiring external services"
 ]
+
+DJANGO_SETTINGS_MODULE = "webapp.settings"

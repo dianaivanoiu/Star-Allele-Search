@@ -3,38 +3,48 @@
  * Tool: Claude Sonnet 5.5 (Anthropic)
  * Use: Generated the initial structure and styling for this stylesheet
  *      (colour scheme, layout, table styling) based on the structure of
- *      home.html. Reviewed and adapted by Mariam.
- * Date: 5 November 2026
+ *      home.html. Reviewed and adapted by Mariam (Liyamu).
+ * Date: 27 November 2026
  */
 
 :root {
-    --primary: #0f6e7c;       /* calm clinical teal */
+    --primary: #0f6e7c; 
+    --primary-dark: #0b5864;
     --primary-light: #e6f2f4;
+    --primary-soft: rgba(15, 110, 124, 0.12);
     --text: #1f2933;
     --muted: #5f6c7b;
     --border: #d9e2e8;
-    --bg: #f7fafb;
+    --bg: #f3f8f9;
+    --shadow: 0 1px 2px rgba(15, 50, 60, 0.06), 0 4px 14px rgba(15, 50, 60, 0.06);
+}
+
+* {
+    box-sizing: border-box;
 }
 
 body {
     margin: 0;
-    font-family: "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    font-family: "Inter", Roboto, Helvetica, Arial, sans-serif;
     color: var(--text);
     background: var(--bg);
     line-height: 1.5;
+    font-variant-numeric: lining-nums;
 }
 
 /* Header */
 .page-header {
     text-align: center;
-    padding: 1.5rem 1rem 1rem;
-    background: white;
+    padding: 1.75rem 1rem 1.25rem;
+    background: linear-gradient(180deg, white 0%, var(--primary-light) 100%);
     border-bottom: 1px solid var(--border);
 }
 
 .page-header h1 {
-    margin: 0;
-    font-size: 1.8rem;
+    margin: 0 0 1rem;
+    font-size: 2rem;
+    font-weight: 700;
+    letter-spacing: 0.02em;
     color: var(--primary);
 }
 
@@ -43,60 +53,95 @@ body {
     color: var(--muted);
 }
 
+/* Search bar: input and button joined into one pill */
+.page-header form {
+    display: inline-flex;
+    box-shadow: var(--shadow);
+    border-radius: 999px;
+}
+
 .page-header input[type="text"] {
-    width: 260px;
-    padding: 0.5rem 0.75rem;
+    width: 300px;
+    max-width: 60vw;
+    padding: 0.65rem 1.1rem;
     border: 1px solid var(--border);
-    border-radius: 6px;
+    border-right: none;
+    border-radius: 999px 0 0 999px;
     font-size: 1rem;
+    background: white;
+    color: var(--text);
+}
+
+.page-header input[type="text"]::placeholder {
+    color: var(--muted);
+    opacity: 0.8;
 }
 
 .page-header input[type="text"]:focus {
     outline: 2px solid var(--primary);
-    border-color: transparent;
+    outline-offset: -2px;
 }
 
 .page-header button {
-    padding: 0.5rem 1.1rem;
+    padding: 0.65rem 1.4rem;
     border: none;
-    border-radius: 6px;
+    border-radius: 0 999px 999px 0;
     background: var(--primary);
     color: white;
     font-size: 1rem;
+    font-weight: 600;
     cursor: pointer;
+    transition: background 0.15s ease;
 }
 
 .page-header button:hover {
-    background: #0b5864;
+    background: var(--primary-dark);
+}
+
+.page-header button:focus-visible {
+    outline: 2px solid var(--primary-dark);
+    outline-offset: 2px;
 }
 
 /* Banner */
 .banner {
-    background: var(--primary-light);
-    color: var(--primary);
+    background: var(--primary);
+    color: white;
     text-align: center;
-    padding: 0.6rem;
-    font-size: 3rem;
-    border-bottom: 1px solid var(--border);
+    padding: 0.5rem;
+    font-size: 2.5rem;
+    font-weight: 700;
+    letter-spacing: 0.03em;
+    border-bottom: 3px solid var(--primary-dark);
+}
+
+.banner:empty {
+    display: none;
 }
 
 /* Two columns */
 .columns {
     display: flex;
     gap: 1.5rem;
-    height: 70vh;
+
+    /* fills the screen below header + banner; tweak 16rem to fit */
+    height: calc(100vh - 16rem);  
+    min-height: 400px;
     padding: 1.5rem;
 }
 
 .star_allele_info,
 .drug_info {
-    flex: 1;
     overflow-y: auto;
     background: white;
     border: 1px solid var(--border);
-    border-radius: 8px;
+    border-radius: 12px;
+    box-shadow: var(--shadow);
     padding: 1rem;
 }
+
+.star_allele_info { flex: 0 0 30%; }
+.drug_info        { flex: 1; }
 
 /* Tables */
 table {
@@ -107,7 +152,7 @@ table {
 }
 
 th, td {
-    padding: 0.6rem 0.75rem;
+    padding: 0.65rem 0.75rem;
     text-align: left;
     border-bottom: 1px solid var(--border);
     vertical-align: top;
@@ -120,13 +165,69 @@ th, td {
     font-weight: 600;
 }
 
-/* Right column: header row with sticky headings */
+.star_allele_info tr:last-child th,
+.star_allele_info tr:last-child td {
+    border-bottom: none;
+}
+
+/* Right column: sticky header, edge to edge */
+.drug_info {
+    --head-h: 2.5rem;
+    padding: 0;
+    overflow: auto;
+    background: linear-gradient(var(--primary) 0, var(--primary) var(--head-h), white var(--head-h));
+    display: flex;
+    flex-direction: column;
+}
+
+.drug_info table {
+    table-layout: fixed;
+    font-size: 0.9rem;
+    border-collapse: separate;
+    border-spacing: 0;
+    margin-bottom: 0;
+    min-width: 600px;
+    flex: none;
+}
+
 .drug_info thead th {
     position: sticky;
     top: 0;
+    z-index: 2;
     background: var(--primary);
     color: white;
     font-weight: 600;
+    height: var(--head-h);
+    padding-top: 0;
+    padding-bottom: 0;
+    vertical-align: middle;
+    border-bottom: none;
+    white-space: nowrap;
+}
+
+.drug_info thead .info {
+    color: white;
+}
+
+.drug_info th:nth-child(1) { width: 18%; }   /* Drug */
+.drug_info th:nth-child(2) { width: 82%; }   /* Findings */
+
+.drug_info td {
+    overflow-wrap: break-word;
+    word-break: normal;
+    hyphens: auto;
+}
+
+/* Drug name stands out as the row label */
+.drug_info td:first-child {
+    font-weight: 600;
+    color: var(--primary-dark);
+}
+
+.count {
+    font-weight: 400;
+    font-size: 0.8rem;
+    color: var(--muted);
 }
 
 .drug_info tbody tr:nth-child(even) {
@@ -137,18 +238,180 @@ th, td {
     background: var(--primary-light);
 }
 
-/* Error message */
-.error {
+/* Dropdowns (used for both findings and guidelines) */
+.drug_info details {
+    margin-bottom: 0.4rem;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    background: white;
+}
+
+.drug_info details[open] {
+    border-color: var(--primary);
+}
+
+.drug_info summary {
+    cursor: pointer;
+    color: var(--primary);
+    font-weight: 600;
+    padding: 0.4rem 0.6rem 0.4rem 1.6rem;
+    position: relative;
+    list-style: none;
+}
+
+.drug_info summary::-webkit-details-marker {
+    display: none;
+}
+
+/* Chevron that turns when a dropdown is opened */
+.drug_info summary::before {
+    content: "";
+    position: absolute;
+    left: 0.7rem;
+    top: 0.85rem;
+    width: 0.4rem;
+    height: 0.4rem;
+    border-right: 2px solid var(--primary);
+    border-bottom: 2px solid var(--primary);
+    transform: rotate(-45deg);
+    transition: transform 0.15s ease;
+}
+
+.drug_info details[open] > summary::before {
+    transform: rotate(45deg);
+}
+
+.drug_info summary:hover {
+    background: var(--primary-light);
+    border-radius: 7px;
+}
+
+.drug_info summary:focus-visible {
+    outline: 2px solid var(--primary);
+    outline-offset: -2px;
+    border-radius: 7px;
+}
+
+.drug_info details > div {
+    padding: 0.5rem 0.75rem 0.75rem;
+    border-top: 1px solid var(--border);
+    color: var(--muted);
+}
+
+/* Each phenotype (finding) dropdown */
+.finding > summary .tag {
+    margin-bottom: 0;
+}
+
+.finding-disease {
+    color: var(--muted);
+    font-size: 0.85rem;
+    font-weight: 400;
+}
+
+.finding > .finding-body {
+    color: var(--text);
+}
+
+.finding-body p {
+    margin: 0 0 0.75rem;
+}
+
+.finding-label {
+    font-weight: 600;
+    color: var(--muted);
+    font-size: 0.8rem;
+    margin-bottom: 0.4rem;
+}
+
+.finding-body p.not-available {
+    color: var(--muted);
+    font-size: 0.85rem;
+}
+
+.finding-body > :last-child {
+    margin-bottom: 0;
+}
+
+/* Colour-coded category tags */
+.tag {
+    display: inline-block;
+    padding: 0.1rem 0.6rem;
+    margin: 0 0.3rem 0.4rem 0;
+    border-radius: 999px;
+    font-size: 0.75rem;
+    font-weight: 600;
+    background: #eef1f4;
+    color: #44505c;
+}
+
+.tag-efficacy      { background: #e3f4ea; color: #1b6b3a; }
+.tag-dosage        { background: #e4edfb; color: #1d4f9c; }
+.tag-metabolismpk  { background: #f3e8fb; color: #6b2f9c; }
+.tag-toxicityadr   { background: #fdeaea; color: #a12b2b; }
+.tag-pd            { background: #fff1de; color: #9a5b00; }
+.tag-other         { background: #eef1f4; color: #44505c; }
+
+/* Scrollbars */
+.star_allele_info,
+.drug_info {
+    scrollbar-width: auto;
+    clip-path: inset(0 round 12px);
+
+    /* thumb, track */
+    scrollbar-color: rgba(15, 110, 124, 0.5) var(--primary-soft); 
+}
+
+.star_allele_info::-webkit-scrollbar,
+.drug_info::-webkit-scrollbar {
+    width: 14px;
+    height: 14px;
+}
+
+.star_allele_info::-webkit-scrollbar-track,
+.drug_info::-webkit-scrollbar-track {
+    background: var(--primary-soft);
+}
+
+.star_allele_info::-webkit-scrollbar-thumb,
+.drug_info::-webkit-scrollbar-thumb {
+    background: rgba(15, 110, 124, 0.5);
+    border-radius: 7px;
+    border: 3px solid transparent;
+    background-clip: padding-box;
+}
+
+.star_allele_info::-webkit-scrollbar-thumb:hover,
+.drug_info::-webkit-scrollbar-thumb:hover {
+    background: rgba(15, 110, 124, 0.75);
+    background-clip: padding-box;
+}
+
+/* Error / invalid search message */
+.error,
+body > p {
     text-align: center;
     color: #b42318;
     margin-top: 2rem;
+    font-size: 1.05rem;
 }
 
 a {
-    color: #0f6e7c;
+    color: var(--primary);
     text-decoration: none;
 }
 
+a:hover {
+    text-decoration: underline;
+}
+
+a:focus-visible {
+    outline: 2px solid var(--primary);
+    outline-offset: 2px;
+    border-radius: 2px;
+}
+
+/* Info tooltips */
 .info {
     position: relative;
     display: inline-block;
@@ -174,9 +437,101 @@ a {
     opacity: 0;
     pointer-events: none;
     z-index: 10;
+    white-space: normal;
 }
 
 .info:hover::after,
 .info:focus::after {
     opacity: 1;
 }
+
+
+/* Footer */
+.site-footer {
+    text-align: center;
+    padding: 1rem;
+    color: var(--muted);
+    font-size: 0.85rem;
+    border-top: 1px solid var(--border);
+}
+
+/* Narrow screens: stack the boxes, each still scrolls on its own */
+@media (max-width: 900px) {
+    .columns {
+        flex-direction: column;
+        height: auto;
+    }
+
+    .star_allele_info,
+    .drug_info {
+        flex: none;
+        max-height: 70vh;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    * {
+        transition: none !important;
+    }
+}
+
+.legend {
+    position: sticky;
+    bottom: 0;
+    left: 0;
+    z-index: 2;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem 1.5rem;
+    padding: 0.75rem 1rem;
+    background: white;
+    border-top: 1px solid var(--border);
+    box-shadow: 0 -2px 6px rgba(15, 50, 60, 0.06), 0 1rem 0 white;
+    font-size: 0.85rem;
+    color: var(--muted);
+    margin-top: auto;
+    flex-shrink: 0;
+}
+
+.legend-title {
+    font-weight: 700;
+    color: var(--primary-dark);
+}
+
+.legend .tag {
+    margin: 0 0.4rem 0 0;
+}
+
+.refs-title {
+    font-weight: 600;
+    color: var(--muted);
+    margin-bottom: 0.4rem;
+}
+
+.refs {
+    margin: 0;
+    padding-left: 1.2rem;
+    font-size: 1rem;
+}
+
+.refs li {
+    margin-bottom: 0.5rem;
+    overflow-wrap: break-word;
+}
+
+.cell-error {
+    font-size: 0.9rem;
+}
+
+.notice {
+    max-width: 600px;
+    margin: 2rem auto;
+    padding: 1rem 1.25rem;
+    background: white;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    color: var(--text);
+    text-align: center;
+}
+
