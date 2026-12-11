@@ -150,7 +150,7 @@ def validate_pharmvar_result(pharmvar_result):
                         "Content-Type": "application/json",
                     },
                     json=payload,
-                    timeout=30,
+                    timeout=60,
                 )
 
                 response.raise_for_status()

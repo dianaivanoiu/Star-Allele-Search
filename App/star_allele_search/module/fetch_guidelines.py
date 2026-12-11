@@ -117,7 +117,7 @@ def get_guideline(guideline_id):
     try:
         response = requests.get(
             url,
-            timeout=30,
+            timeout=60,
         )
 
         response.raise_for_status()
