@@ -24,6 +24,8 @@ def test_get_pharmvar_json(mock_get, monkeypatch):
 
     get_pharmvar_json.cache_clear()
 
+    monkeypatch.setitem(HEADERS, "Api-Key", "test-key")
+
     expected_json = [
         {
             "geneSymbol": "CYP2C19",
