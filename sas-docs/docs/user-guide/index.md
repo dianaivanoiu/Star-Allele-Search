@@ -36,7 +36,7 @@ For example:
 
 The figure below illustrates how a diplotype is represented.
 
-![Search Example](../images/star_allele_diplotype.png)
+![diplotype](../images/star_allele_diplotype.png)
 
 <small><em>Figure 3. Example pharmacogenomic diplotype notation.</small></em>
 
@@ -141,6 +141,9 @@ Drug: Clopidogrel
 Recommendation:
 Consider an alternative antiplatelet agent in patients with reduced CYP2C19 function.
 ```
+---
+![search_result_drugs](../images/search_result_drugs.png)
+<small><em>Figure 4. Example search for CYP2C19*2.</em></small>
 
 ---
 

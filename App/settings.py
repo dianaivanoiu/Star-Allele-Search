@@ -4,10 +4,7 @@ from pathlib import Path
 # --------------------------------------------------
 # STEP 1: Define default log file
 # --------------------------------------------------
-home_dir = os.path.expanduser("templates")
-DEFAULT_LOG = os.path.join(home_dir, "App.log")
-
-LOG_FILE = DEFAULT_LOG
+LOG_FILE = Path(__file__).resolve().parent / "Star-allele-search.log"
 
 
 # --------------------------------------------------
@@ -64,7 +61,7 @@ LOGGING_CONFIG = {
     # NAMED LOGGER
     # --------------------------------------------------
     "loggers": {
-        "App": {
+        "star_allele_search": {
             "level": "DEBUG",
             "handlers": ["console", "file"],
             "propagate": False
@@ -79,12 +76,3 @@ LOGGING_CONFIG = {
         "handlers": ["console", "file"],
     }
 }
-
-# Setup data directory path
-#DATA_DIR = Path(__file__).resolve().parent.parent / "data"
-
-# Setup source data file
-#SOURCE_FILE = os.path.join(DATA_DIR, f"hgnc_complete_set.txt")
-
-# Setup lightweight data file
-#DATA_FILE = os.path.join(DATA_DIR, f"lightweight_dataset.json")
