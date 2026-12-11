@@ -8,10 +8,11 @@ from star_allele_search.module.fetch_guidelines import (
 import requests
 
 
-###############################################################################
-#                           AI use declaration                                #
-# Copilot powered by GPT-5 was used to draft portions of these tests.         #
-###############################################################################
+###################################################################################################################################
+# AI use declaration
+# Copilot powered by GPT-5 was used to develop most of the functions and was amended manually. Amendments indicated using #"edit"
+###################################################################################################################################
+
 
 
 def test_extract_links():
@@ -343,6 +344,10 @@ def test_build_guideline_catalog_error_handling(
     assert guideline[
         "error"
     ] == "API failure"
+
+###############################################################################
+# Integration tests
+###############################################################################
 
 @pytest.mark.integration
 def test_get_guideline_integration():

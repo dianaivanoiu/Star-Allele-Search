@@ -24,6 +24,8 @@ def test_get_pharmvar_json(mock_get, monkeypatch):
 
     get_pharmvar_json.cache_clear()
 
+    monkeypatch.setitem(HEADERS, "Api-Key", "test-key")
+
     expected_json = [
         {
             "geneSymbol": "CYP2C19",
@@ -273,6 +275,11 @@ def test_get_pharmvar_json_invalid_json(mock_get, monkeypatch, caplog):
 #
 #     assert filter_pharmvar_json(input_json) == expected
 #
+
+###############################################################################
+# Integration tests
+###############################################################################
+
 @pytest.mark.integration
 def test_get_pharmvar_json_integration():
     """
