@@ -78,7 +78,7 @@ def validate_pharmvar_result(pharmvar_result):
         auth_response = session.get(
             "https://shaipup.com/market/token",
             auth=(email, password),
-            timeout=30,
+            timeout=60,
         )
 
         auth_response.raise_for_status()
