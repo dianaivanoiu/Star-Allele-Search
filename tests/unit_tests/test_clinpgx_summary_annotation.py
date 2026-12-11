@@ -11,7 +11,7 @@ from star_allele_search.module.clinpgx_summary_annotation import (
 ###############################################################################
 #                           AI use declaration                                #
 # ChatGPT model GPT-6.1 Sol was used to assist with the development           #
-#  of some of the test functions below                                        #
+#  of some of the test functions below (not completely generate)             #
 ###############################################################################
 
 @patch("star_allele_search.module.clinpgx_summary_annotation.requests.get")
