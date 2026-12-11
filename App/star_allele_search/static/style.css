@@ -205,6 +205,10 @@ th, td {
     white-space: nowrap;
 }
 
+.drug_info thead .info {
+    color: white;
+}
+
 .drug_info th:nth-child(1) { width: 18%; }   /* Drug */
 .drug_info th:nth-child(2) { width: 82%; }   /* Findings */
 
@@ -433,12 +437,14 @@ a:focus-visible {
     opacity: 0;
     pointer-events: none;
     z-index: 10;
+    white-space: normal;
 }
 
 .info:hover::after,
 .info:focus::after {
     opacity: 1;
 }
+
 
 /* Footer */
 .site-footer {

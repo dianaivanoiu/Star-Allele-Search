@@ -47,7 +47,9 @@
         {% with allele=info.0 %}
 
             <tr>
-                <th>Gene Symbol</th>
+                <th>Gene Symbol
+                <span class="info" tabindex="0" data-tip="Information retrieved from PharmVar">ⓘ</span>
+                </th>
                 <td>{% if allele.geneSymbol %}
                         {{ allele.geneSymbol }}
                     {% elif errors.pharmvar %}
@@ -60,7 +62,7 @@
 
             <tr>
                 <th>HGNC ID
-                <span class="info" tabindex="0" data-tip="Information retrieved from HGNC">ⓘ</span>
+                    <span class="info" tabindex="0" data-tip="Information retrieved from HGNC">ⓘ</span>
                 </th>
                 <td>{% if hgnc_id %}
                         {{ hgnc_id }}
@@ -73,7 +75,9 @@
             </tr>
 
             <tr>
-                <th>PharmVar ID</th>
+                <th>PharmVar ID
+                    <span class="info" tabindex="0" data-tip="Information retrieved from PharmVar">ⓘ</span>
+                </th>
                 <td>{% if allele.pvId %}
                         {{ allele.pvId }}
                     {% elif errors.pharmvar %}
@@ -84,23 +88,9 @@
                 </td>
             </tr>
 
-             <tr>                   
-                <th>HGVSg</th>
-                <td>{% for variant in allele.variants %}
-                        {{ variant.hgvs }}<br>
-                    {% empty %}
-                        {% if errors.pharmvar %}
-                            <span class="cell-error">{{ errors.pharmvar }}</span>
-                        {% else %}
-                            Not available
-                        {% endif %}
-                    {% endfor %}
-                </td>                   
-            </tr> 
-
             <tr>
                 <th>MANE Select
-                <span class="info" tabindex="0" data-tip="Information retrieved from VariantValidator">ⓘ</span>
+                    <span class="info" tabindex="0" data-tip="Information retrieved from VariantValidator">ⓘ</span>
                 </th>
                 <td>{% for transcript in transcripts %}
                         {{ transcript }}<br>
@@ -117,10 +107,28 @@
                     {% endfor %}
                 </td>
             </tr>
+
+             <tr>                   
+                <th>HGVSg
+                    <span class="info" tabindex="0" data-tip="Information retrieved from PharmVar">ⓘ</span>
+                </th>
+                <td>{% for variant in allele.variants %}
+                        {{ variant.hgvs }}<br>
+                    {% empty %}
+                        {% if errors.pharmvar %}
+                            <span class="cell-error">{{ errors.pharmvar }}</span>
+                        {% else %}
+                            Not available
+                        {% endif %}
+                    {% endfor %}
+                </td>                   
+            </tr> 
             
             <tr>                       
                 <td colspan="2">
-                    <div class="refs-title">Literature</div>
+                    <div class="refs-title">Literature
+                        <span class="info" tabindex="0" data-tip="Information retrieved from PharmVar">ⓘ</span>
+                    </div>
                     <ul class="refs">
                         {% for publication in allele.references %}
                             {% if publication.url %}
@@ -155,7 +163,9 @@
                 <thead>
                     <tr>
                         <th>Drug</th>
-                        <th>Findings</th>
+                        <th>Findings
+                            <span class="info" tabindex="0" data-tip="Information retrieved from ClinPGx">ⓘ</span>
+                        </th>
                     </tr>
                 </thead>
                 <tbody>
