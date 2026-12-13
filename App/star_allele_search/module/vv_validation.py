@@ -58,6 +58,8 @@ def validate_pharmvar_result(pharmvar_result):
     else:
         id_token = authorization_header
 
+    results = []
+
     for allele in pharmvar_result:
 
         for variant in allele["variants"]:
@@ -96,13 +98,9 @@ def validate_pharmvar_result(pharmvar_result):
 
             vv_result = response.json()
             if not isinstance(vv_result, dict):
-                return {}
+                continue
 
-            return {
-                key: value
-                for key, value in vv_result.items()
-                if isinstance(value, dict)
-                and "hgvs_transcript_variant" in value
-            }
-
-    return {}
+            for key, value in vv_result.items():
+                if isinstance(value, dict) and "hgvs_transcript_variant" in value:
+                    results.append(value)
+    return results
