@@ -11,8 +11,8 @@ list of groups, each containing a drug list and its associated findings.
 
 #import json
 from typing import List, Dict
-from App.star_allele_search.module.clinpgx_summary_annotation import get_filtered_annotations
-from App.star_allele_search.module.fetch_guidelines import build_guideline_catalog
+from star_allele_search.module.clinpgx_summary_annotation import get_filtered_annotations
+from star_allele_search.module.fetch_guidelines import build_guideline_catalog
 import logging
 
 ####################################################################################
