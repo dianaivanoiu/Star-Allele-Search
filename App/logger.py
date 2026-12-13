@@ -1,93 +1,18 @@
 """
-LOGGER SETUP FOR HGNCapp (DICTCONFIG VERSION)
+Logging setup for Star-allele-search.
 
-----------------------------------------
-WHAT THIS FILE DOES
-----------------------------------------
-This file defines how logging is activated for the project.
+setup_logging() applies the configuration dictionary defined in
+App/settings.py, including console and file handlers, logging levels
+and message formatting.
 
-We load configuration from settings.py and apply it
-WHEN explicitly requested.
+Call setup_logging() at application startup.
 
-----------------------------------------
-HOW TO USE
-----------------------------------------
-Call the setup function ONCE at application start:
-
-    from HGNCapp.logger import setup_logging
-    setup_logging()
-
-After that, all modules can safely use logging.
-
-----------------------------------------
-SIMPLE IDEA
-----------------------------------------
-settings.py → defines logging
-logger.py   → ACTIVATES logging (on demand)
-your files  → use logging
-
-----------------------------------------
-WHY USE A FUNCTION?
-----------------------------------------
-
-✔ Avoids side effects on import
-✔ Gives explicit control over when logging starts
-✔ Prevents accidental reconfiguration
-✔ Matches best practice in larger applications
-
-----------------------------------------
-IMPORTANT
-----------------------------------------
-✔ Do NOT create loggers here
-✔ Do NOT define handlers here
-✔ Only apply configuration
-
-----------------------------------------
-ADVANCED BEHAVIOUR (IMPORTANT CONCEPT)
-----------------------------------------
-
-✔ If you DO NOT explicitly name a logger:
-
-    logging.getLogger(__name__)
-
-Python automatically creates a logger based on the
-module path (e.g. HGNCapp.core.utils)
-
-✔ It is best practice to initialise logging at the
-root of your installable package (e.g. HGNCapp)
-so all modules inherit consistent behaviour
-
-✔ Hierarchy behaviour:
-- Loggers inherit configuration from their parents
-- Ultimately, everything inherits from the ROOT logger
-  unless explicitly overridden
-
-✔ What this means in practice:
-
-- If you have NOT explicitly defined a logger:
-  → it inherits level, handlers, and formatting from ROOT
-
-- So by default:
-  → all unnamed loggers follow top-level configuration
-
-✔ Best practice:
-- Use __name__ in modules:
+Modules that write log messages obtain a logger using:
     logger = logging.getLogger(__name__)
 
-✔ Granular control:
-- In larger systems (e.g. web apps):
-  you can override behaviour per module/package
-  using LOGGING_CONFIG["loggers"]
-
-----------------------------------------
-TEACHING TAKEAWAY
-----------------------------------------
-
-✔ Named logger in config → explicit control
-✔ No named logger        → inherits from root
-✔ setup_logging()        → single point of activation
-
-→ Explicit, predictable, scalable logging
+Application loggers use the star_allele_search namespace.
+Log messages are saved to App/Star-allele-search.log and displayed
+in the console according to the configured logging levels.
 """
 
 import logging.config
@@ -100,14 +25,6 @@ from App.settings import LOGGING_CONFIG
 # --------------------------------------------------
 def setup_logging():
     """
-    Apply the logging configuration.
-
-    This should be called ONCE at application startup.
-
-    After this:
-    ✔ Logging is globally configured
-    ✔ All modules can use logging.getLogger()
-    ✔ Hierarchical inheritance works automatically
+    Apply the logging configuration defined in App/settings.py.
     """
-
     logging.config.dictConfig(LOGGING_CONFIG)

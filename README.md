@@ -36,9 +36,38 @@ conda activate Star-allele-search
 
 ```bash
 pip install -e .
+```
+
+### 5. Configure the PharmVar API key
+
+A PharmVar API key is required to retrieve allele information.
+
+Create a file named `.env` in the root directory of the project
+(the same directory as `environment.yml`) and add:
+
+```dotenv
+PHARMVAR_API_KEY=your_api_key_here
+```
+
+Replace `your_api_key_here` with your PharmVar API key.
+The application loads this file automatically.
 
 ### 5. To load the webapp, run:
 
 ```python
 python App/manage.py runserver
 ```
+
+## Docker setup instructions
+
+### Star-Allele-Search can also be run using Docker.
+Build the Docker image
+docker build -t star-allele-search .
+Run the container
+docker run --rm -p 8000:8000 star-allele-search
+Access the application
+Open http://localhost:8000 in your browser.
+Stop the container
+Press Ctrl+C in the terminal.
+
+
