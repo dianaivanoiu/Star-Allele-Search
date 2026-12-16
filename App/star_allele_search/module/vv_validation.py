@@ -38,10 +38,10 @@ def validate_pharmvar_result(pharmvar_result):
 
     Returns
     -------
-    dict
-        Filtered VariantValidator response containing
-        transcript-level HGVS descriptions.
-
+    list[dict]
+        List of dictionaries containing filtered VariantValidator
+        responses with transcript-level HGVS descriptions.
+        
     Raises
     ------
     ValueError
