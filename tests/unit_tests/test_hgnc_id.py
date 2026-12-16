@@ -1,4 +1,5 @@
 import pytest
+import requests
 from star_allele_search.module.hgnc_id import (
     get_hgnc_id,
     get_hgnc_json,

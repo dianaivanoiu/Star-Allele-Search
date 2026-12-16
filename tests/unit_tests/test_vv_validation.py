@@ -78,11 +78,11 @@ def test_validate_pharmvar_result(mock_credentials, mock_session):
 
     result = validate_pharmvar_result(pharmvar_result)
 
-    assert isinstance(result, dict)
+    assert isinstance(result, list)
 
     assert len(result) > 0
 
-    assert "NM_000769.4:c.681G>A" in result
+    assert result[0]["hgvs_transcript_variant"] == "NM_000769.4:c.681G>A"
 
 
 def test_missing_credentials(monkeypatch, caplog):
@@ -335,7 +335,7 @@ def test_variantvalidator_unexpected_response(
     mock_credentials, mock_session, caplog
 ):
     """
-    Test that an unexpected response type returns an empty dict.
+    Test that an unexpected response type returns an empty list.
     """
 
     mock_session.post.return_value.json.return_value = []
@@ -350,7 +350,7 @@ def test_variantvalidator_unexpected_response(
 
     result = validate_pharmvar_result(pharmvar_result)
 
-    assert result == {}
+    assert result == []
 
     assert "Unexpected VariantValidator response" in caplog.text
 
@@ -383,18 +383,14 @@ def test_variantvalidator_filters_response(
 
     result = validate_pharmvar_result(pharmvar_result)
 
-    assert result == {
-        "variant1": {
-            "hgvs_transcript_variant": "NM_000769.4:c.681G>A"
-        }
-    }
+    assert result == [{"hgvs_transcript_variant": "NM_000769.4:c.681G>A"}]
 
 
 def test_variantvalidator_no_variants(
     mock_credentials, mock_session, caplog
 ):
     """
-    Test that an empty variant list returns an empty dictionary.
+    Test that an empty variant list returns an empty list.
     """
 
     pharmvar_result = [
@@ -405,11 +401,11 @@ def test_variantvalidator_no_variants(
 
     result = validate_pharmvar_result(pharmvar_result)
 
-    assert result == {}
+    assert result == []
 
     mock_session.post.assert_not_called()
 
-    assert "No variants found to validate" in caplog.text
+    assert "No matching transcript results found" in caplog.text
 
 
 def test_variantvalidator_without_bearer_prefix(
@@ -470,12 +466,8 @@ def test_variantvalidator_integration():
 
     result = validate_pharmvar_result(pharmvar_result)
 
-    assert isinstance(result, dict)
+    assert isinstance(result, list)
 
     assert len(result) > 0
 
-    assert all(
-        isinstance(value, dict)
-        and "hgvs_transcript_variant" in value
-        for value in result.values()
-    )
+    assert all(isinstance(value, dict) and "hgvs_transcript_variant" in value for value in result)
