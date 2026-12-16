@@ -1,5 +1,8 @@
 import pytest
-from star_allele_search.module.hgnc_id import *
+from star_allele_search.module.hgnc_id import (
+    get_hgnc_id,
+    get_hgnc_json,
+)
 from star_allele_search.module import hgnc_id as hgnc_module
 
 class FakeResponse():
