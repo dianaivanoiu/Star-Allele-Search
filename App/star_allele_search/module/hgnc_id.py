@@ -1,3 +1,11 @@
+"""
+Strip star allele search and query HGNC ID from https://www.genenames.org/
+"""
+
+#####################################################################################
+# Mariam (Liyamu Ma): AI only used for debugging unless stated otherwise
+#####################################################################################
+
 import requests
 import logging
 
@@ -41,6 +49,8 @@ def get_hgnc_json(gene_symbol):
     requests.exceptions.JSONDecodeError
         If the response is not valid JSON.
     """
+
+    #Splitting input by * and taking the first item.
 
     hgnc_symbol = gene_symbol.strip().upper().split("*")[0]
 

@@ -67,36 +67,6 @@ def get_pharmvar_json(allele):
     requests.exceptions.JSONDecodeError
         If the response is not a valid JSON.
 
-
-    Query PharmVar and return JSON for a star allele.
-
-    Parameters
-    ----------
-    allele : str
-        Star allele to query (e.g. "CYP2C19*2").
-
-    Returns
-    -------
-    list
-        JSON response from PharmVar.
-
-    Raises
-    ------
-    RuntimeError
-        If the PharmVar API key is missing.
-
-    requests.exceptions.Timeout
-        If the API request times out.
-
-    requests.exceptions.ConnectionError
-        If connection to PharmVar fails.
-
-    requests.exceptions.HTTPError
-        If PharmVar returns an HTTP 4xx or 5xx response.
-
-    requests.exceptions.JSONDecodeError
-        If the response is not a valid JSON.
-
     Notes
     -----
     Successful results are cached in memory for repeated queries.

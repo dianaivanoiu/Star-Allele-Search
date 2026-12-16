@@ -112,6 +112,7 @@ def validate_pharmvar_result(pharmvar_result):
         id_token = authorization_header
 
     logger.info("Successfully authenticated with TerraCipher")
+    results = []
 
     for allele in pharmvar_result:
 
@@ -186,19 +187,18 @@ def validate_pharmvar_result(pharmvar_result):
                 logger.warning(
                     f"Unexpected VariantValidator response for {genomic_hgvs}"
                 )
-                return {}
+                continue
 
             logger.info(
                 f"Successfully validated variant {genomic_hgvs}"
             )
 
-            return {
-                key: value
-                for key, value in vv_result.items()
-                if isinstance(value, dict)
-                and "hgvs_transcript_variant" in value
-            }
+            for key, value in vv_result.items():
+                if isinstance(value, dict) and "hgvs_transcript_variant" in value:
+                    results.append(value)
 
-    logger.warning("No variants found to validate")
+    if not results:
+        logger.warning("No matching transcript results found")
 
-    return {}
+    return results
+

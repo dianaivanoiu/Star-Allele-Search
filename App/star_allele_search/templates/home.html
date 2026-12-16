@@ -1,9 +1,15 @@
+<!-- Mariam (Liyamu Ma): AI only used for debugging unless stated otherwise -->
+
 {% load static %}
 <!DOCTYPE html>
 <html>
 
 <head>
     <link rel="stylesheet" href="{% static 'style.css' %}">
+
+    <!--AI Declaration: Suggested the Google Fonts (Inter) link to fix inconsistent number heights.-->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+    <!--End of AI Declaration-->
 </head>
 
 <body>
@@ -11,7 +17,7 @@
         <h1>Star Allele Search</h1>
 
         <form method="GET" action="">
-            <input type="text" name="search">
+            <input type="text" name="search" placeholder="e.g. CYP2C19*2">
             <button type="submit">
                 Search
             </button>
@@ -19,12 +25,16 @@
     </header>
 
     <div class="banner">
-        {% for allele in info %}
-            {{ allele.alleleName}}
-        {% endfor %}
+        {% if valid %}
+            {% for allele in info %}
+                {{ allele.alleleName}}
+            {% empty %}
+                {{ query }}
+            {% endfor %}
+        {% endif %}
     </div>
 
-    {% if info %}   
+    {% if info or drug_groups or errors %}   
 
     <!--Splitting up the website into two columns-->
     <div class="columns">
@@ -32,106 +42,211 @@
         <!--Star Allele information on the left of the website-->
         <section class="star_allele_info">
 
-        {% for allele in info %}
-
         <table>
-            <tr>
-                <th>Gene Symbol</th>
-                <td>{{ allele.geneSymbol }}</td>
-            </tr>
+        <!--info will only have one item in its list-->
+        {% with allele=info.0 %}
 
             <tr>
-                <th>Allele Name</th>
-                <td>{{ allele.alleleName }}</td>
-            </tr>
-
-            <tr>
-                <th>PharmVar ID</th>
-                <td>{{ allele.pvId }}</td>
+                <th>Gene Symbol
+                <span class="info" tabindex="0" data-tip="Information retrieved from PharmVar">ⓘ</span>
+                </th>
+                <td>{% if allele.geneSymbol %}
+                        {{ allele.geneSymbol }}
+                    {% elif errors.pharmvar %}
+                        <span class="cell-error">{{ errors.pharmvar }}</span>
+                    {% else %}
+                        Not available
+                    {% endif %}                    
+                </td>
             </tr>
 
             <tr>
                 <th>HGNC ID
-                <span class="info" tabindex="0" data-tip="Information retrieved from HGNC">ⓘ</span>
+                    <span class="info" tabindex="0" data-tip="Information retrieved from HGNC">ⓘ</span>
                 </th>
                 <td>{% if hgnc_id %}
-                    {{ hgnc_id }}
+                        {{ hgnc_id }}
+                    {% elif errors.hgnc %}
+                        <span class="cell-error">{{ errors.hgnc }}</span>
+                    {% else %}
+                        Not available
                     {% endif %}
                 </td>
             </tr>
 
             <tr>
-                <th>MANE Select Transcript
-                <span class="info" tabindex="0" data-tip="Information retrieved from VariantValidator">ⓘ</span></th>
-                    <td>{{ transcript }}</td>
+                <th>PharmVar ID
+                    <span class="info" tabindex="0" data-tip="Information retrieved from PharmVar">ⓘ</span>
+                </th>
+                <td>{% if allele.pvId %}
+                        {{ allele.pvId }}
+                    {% elif errors.pharmvar %}
+                        <span class="cell-error">{{ errors.pharmvar }}</span>
+                    {% else %}
+                        Not available
+                    {% endif %}
+                </td>
             </tr>
 
-            {% for variant in allele.variants %}
+            <tr>
+                <th>MANE Select
+                    <span class="info" tabindex="0" data-tip="Information retrieved from VariantValidator">ⓘ</span>
+                </th>
+                <td>{% for transcript in transcripts %}
+                        {{ transcript }}<br>
+                    {% empty %}
+                        <!--Checks if function failed at VariantValidator-->
+                        {% if errors.variantvalidator %}
+                            <span class="cell-error">{{ errors.variantvalidator }}</span>
+                        <!--Checks if function failed at PharmVar, which means VariantValidaor was never queried-->
+                        {% elif errors.pharmvar %}
+                            <span class="cell-error">{{ errors.pharmvar }}</span>
+                        {% else %}
+                            Not available
+                        {% endif %}
+                    {% endfor %}
+                </td>
+            </tr>
 
-                <tr>
-                    <th>HGVS</th>
-                    <td>{{ variant.hgvs }}</td>
-                </tr>
-
-                <tr>
-                    <th>References</th>
-                    <td>{% for publication in allele.references %}
-                        {{ publication.citation }} <a href="{{ publication.url }}">{{ publication.url }}</a><br>
+             <tr>                   
+                <th>HGVSg
+                    <span class="info" tabindex="0" data-tip="Information retrieved from PharmVar">ⓘ</span>
+                </th>
+                <td>{% for variant in allele.variants %}
+                        {{ variant.hgvs }}<br>
+                    {% empty %}
+                        {% if errors.pharmvar %}
+                            <span class="cell-error">{{ errors.pharmvar }}</span>
+                        {% else %}
+                            Not available
+                        {% endif %}
+                    {% endfor %}
+                </td>                   
+            </tr> 
+            
+            <tr>                       
+                <td colspan="2">
+                    <div class="refs-title">Literature
+                        <span class="info" tabindex="0" data-tip="Information retrieved from PharmVar">ⓘ</span>
+                    </div>
+                    <ul class="refs">
+                        {% for publication in allele.references %}
+                            {% if publication.url %}
+                            <li>
+                                {{ publication.citation }} <br>
+                                <a href="{{ publication.url }}">{{ publication.url }}</a>
+                            </li>
+                            {% endif %}
+                        {% empty %}
+                            <li>
+                                {% if errors.pharmvar %}<span class="cell-error">{{ errors.pharmvar }}</span>
+                                {% else %}Not available{% endif %}
+                            </li>
                         {% endfor %}
-                    </td>
-                </tr>
-
-            {% endfor %} 
-        </table>
-        {% endfor %}
+                    </ul>
+                </td>                       
+            </tr> 
+        {% endwith %}          
+        </table>              
         </section>
 
-        <!--Drug information on the right of the website-->       
+    <!--
+    AI Declaration 
+    Tool: Claude Sonnet 5.5 (Anthropic)
+    Use: Helped build the drug and findings table below (dropdowns, tags and legend).
+         Reviewed and adapted by Mariam (Liyamu Ma).
+    Date: 27 November 2026
+    --> 
         <section class="drug_info">
 
-        <table>
-            <thead>
-                <tr>
-                    <th>Drug</th>
-                    <th>Association</th>
-                    <th>Related Guidelines</th>
-                </tr>
-            </thead>
-  
-            <tbody>
-                <tr>
-                    <td>Clopidogrel</td>
-                    <td>The CYP2C19*2 allele is assigned as a no function allele by CPIC. 
-                        Patients carrying the CYP2C19*2 allele in combination with a no, decreased, 
-                        normal, or increased function allele who are treated with clopidogrel may 
-                        have decreased platelet inhibition and increased residual platelet aggregation
-                         as compared to patients with two normal function alleles. However, conflicting
-                          evidence has been reported. Other genetic and clinical factors may also influence
-                           platelet inhibition.</td>
-                    <td>
-                        <ol>Avoid clopidogrel use in patients who are CYP2C19 poor metabolizers and are undergoing 
-                            percutaneous coronary intervention, stroke or TIA. For CYP2C19 intermediate metabolizers
-                             who are undergoing percutaneous coronary intervention, stroke, or TIA, choose an alternative
-                              drug or double the dose to 150 mg/day (600 mg loading dose). No action is required for 
-                              patients who are CYP2C19 ultra-rapid metabolizers.<a href="This is a link">This is a link</a></ol>
-                        <ol>This is guideline 2<a href="Link to something">This is a link</a></ol>
-                    </td>
+            <table>
+                <thead>
+                    <tr>
+                        <th>Drug</th>
+                        <th>Findings
+                            <span class="info" tabindex="0" data-tip="Information retrieved from ClinPGx">ⓘ</span>
+                        </th>
+                    </tr>
+                </thead>
+                <tbody>
+                <!--Loads error message if ClinPGx fetch fails-->
+                {% if errors.clinpgx %}
+                <tr><td colspan="2"><span class="cell-error">{{ errors.clinpgx }}</span></td></tr>
+                {% endif %}
 
-                    <td>
+                {% for drug in drug_groups %}
+                    <tr>
+                        <td>
+                            {{ drug.drugs|join:", " }}<br>
+                            <span class="count">{{ drug.findings|length }} finding{{ drug.findings|length|pluralize }}</span>
+                        </td>
+                        <td>
+                            {% for finding in drug.findings %}
+                            <details class="finding">
+                                <summary>
+                                    {% for cat in finding.categories %}
+                                        <span class="tag tag-{{ cat|slugify }}">{{ cat }}</span>
+                                    {% endfor %}
 
-                    </td>
+                                </summary>
+                                <div class="finding-body">
 
-                </tr>
-            </tbody>
-        </table>
+                                    <div class="finding-label">Summary</div>
+                                    {% if finding.phenotype %}
+                                        <p>{{ finding.phenotype }}</p>
+                                    {% else %}
+                                        <p class="not-available">Not available</p>
+                                    {% endif %}
+
+                                    <div class="finding-label">Associated diseases</div>
+                                    {% if finding.diseases %}
+                                        <p>{{ finding.diseases|join:", " }}</p>
+                                    {% else %}
+                                        <p class="not-available">Not available</p>
+                                    {% endif %}
+
+                                    <div class="finding-label">Related guidelines</div>
+                                    {% for guideline in finding.guidelines %}
+                                        <details>
+                                            <summary>{{ guideline.name }}</summary>
+                                            <div>
+                                                {{ guideline.summaryMarkdown.html|safe }}
+                                                <a href="{{ guideline.url }}">View on ClinPGx</a>
+                                            </div>
+                                        </details>
+                                    {% empty %}
+                                        <p class="not-available">No guidelines available</p>
+                                    {% endfor %}
+
+                                </div>
+                            </details>
+                            {% endfor %}
+                        </td>
+                    </tr>
+                {% endfor %}
+                </tbody>
+            </table>
+
+            <div class="legend">
+            <span class="legend-title">Association type:</span>
+            <span class="tag tag-efficacy">Efficacy</span>
+            <span class="tag tag-dosage">Dosage</span>
+            <span class="tag tag-toxicityadr">Toxicity</span>
+            <span class="tag tag-other">Other</span>
+            <span><span class="tag tag-pd">Pharmacodynamics (PD)</span>
+            <span class="tag tag-metabolismpk">Metabolism/Pharmacokinetics(PK)</span>
+            </div>
 
         </section>
+<!-- End of AI declaration --> 
 
     </div>
 
     {% elif query %}
 
-    <p>{{ query }} is not a valid allele name</p>
+    <div class="notice">
+    <p>{{ query }} is not a valid allele name.</p>
+    </div>
 
     {% endif %}
 
