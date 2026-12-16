@@ -1,9 +1,9 @@
-#####################################################################################
-# Mariam (Liyamu Ma): AI only used for debugging unless stated otherwise
-#####################################################################################
-
 import pytest
-from star_allele_search.module.hgnc_id import *
+import requests
+from star_allele_search.module.hgnc_id import (
+    get_hgnc_id,
+    get_hgnc_json,
+)
 from star_allele_search.module import hgnc_id as hgnc_module
 
 class FakeResponse():
@@ -24,7 +24,7 @@ def test_get_hgnc_id():
 
 # AI Declaration
 # Tool: Claude Sonnet 5.5 (Anthropic)
-# Use: Helped write and debug the pytest unit tests for get_hgnc_json. 
+# Use: Helped write and debug the pytest unit tests for get_hgnc_json.
 #      Reviewed and adapted by Mariam (Liyamu).
 # Date: 5 December 2026
 

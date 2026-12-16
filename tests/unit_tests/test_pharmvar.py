@@ -1,3 +1,4 @@
+import os
 import pytest
 from unittest.mock import Mock, patch
 import requests
@@ -275,11 +276,20 @@ def test_get_pharmvar_json_invalid_json(mock_get, monkeypatch, caplog):
 #
 #     assert filter_pharmvar_json(input_json) == expected
 #
+
+###############################################################################
+# Integration tests
+###############################################################################
+
 @pytest.mark.integration
 def test_get_pharmvar_json_integration():
     """
     Integration test against the real PharmVar API.
+    Skips if the API key is not configured.
     """
+
+    if not os.getenv("PHARMVAR_API_KEY"):
+        pytest.skip("PharmVar API key not configured")
 
     get_pharmvar_json.cache_clear()
 
