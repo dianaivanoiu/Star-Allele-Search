@@ -76,7 +76,6 @@ def extract_links(html):
     return links
 
 
-@lru_cache()
 def get_guideline(guideline_id):
     """
     Retrieve a ClinPGx GuidelineAnnotation.
@@ -104,10 +103,6 @@ def get_guideline(guideline_id):
 
     requests.exceptions.JSONDecodeError
         If the response is not valid JSON.
-
-    Notes
-    -----
-    Successful results are cached in memory.
     """
 
     logger.info(f"Requesting ClinPGx guideline {guideline_id}")
@@ -160,17 +155,23 @@ def build_guideline_catalog(clinpgx_response):
     """
     Build a guideline catalogue grouped by accession.
 
+    Retrieve each unique guideline from the ClinPGx API and reuse its
+    data across accessions within the same function call to avoid
+    redundant API requests.
+
+    Guideline data is not retained between function calls, ensuring
+    fresh data is retrieved during subsequent database refreshes.
+
     Parameters
     ----------
     clinpgx_response : dict
-        JSON response supplied by the
-        ClinPGx gene/allele search function.
+        JSON response supplied by the ClinPGx gene/allele search function.
 
     Returns
     -------
     dict
-        JSON-serialisable structure
-        grouped by accession.
+        JSON-serialisable structure containing guidelines grouped
+        by their originating accession.
     """
 
     logger.info("Building ClinPGx guideline catalogue")
@@ -178,6 +179,8 @@ def build_guideline_catalog(clinpgx_response):
     results = {
         "accessions": []
     }
+
+    retrieved_guidelines = {}
 
     for record in clinpgx_response.get(
         "data",
@@ -207,10 +210,10 @@ def build_guideline_catalog(clinpgx_response):
             )
 
             try:
+                if guideline_id not in retrieved_guidelines:
+                    retrieved_guidelines[guideline_id] = get_guideline(guideline_id)
 
-                guideline = get_guideline(
-                    guideline_id
-                )
+                guideline = retrieved_guidelines[guideline_id]
 
                 summary = guideline.get(
                     "summaryMarkdown",
