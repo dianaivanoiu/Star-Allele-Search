@@ -7,13 +7,14 @@
 
 import requests
 from django.shortcuts import render
+from django.db import transaction
 import logging
 
 from .module.pharmvar_json import get_pharmvar_json
 from .module.hgnc_id import main_hgnc
 from .module.vv_validation import validate_pharmvar_result
 from .module.clinpgx_aggregate import group_clinpgx_results
-from .database import get_saved_result, save_result
+from .database import get_saved_result, save_result, delete_saved_result
 
 logger = logging.getLogger(__name__)
 
@@ -70,10 +71,12 @@ def fetch_pharmvar(star_allele, errors):
     if allele_info is None:
         try:
             allele_info = get_pharmvar_json(star_allele)
-            #Store non-empty API results in the database
-            if allele_info:
+            #Store successful PharmVar results, including valid empty lists
+            if allele_info is not None:
                 #Insert or update the stored result and retrieval timestamp
-                save_result("PharmVar", star_allele, allele_info)
+                with transaction.atomic():
+                    save_result("PharmVar", star_allele, allele_info)
+                    delete_saved_result("MANE_Select", star_allele)
                 logger.info("PharmVar result saved to database for %s", star_allele)
         except requests.exceptions.RequestException as e:
             logger.error("PharmVar Error: %s", e)
@@ -110,17 +113,22 @@ def fetch_mane_select(star_allele, allele_info, errors):
     Return the MANE Select transcript from VariantValidator
     for the specified star allele.
 
+    Return None if PharmVar data is unavailable or empty, as
+    VariantValidator requires PharmVar variant information.
+
     Retrieve stored results from the SQLite database if they are no more
     than 90 days old.
     Otherwise, retrieve fresh transcript results using
     the PharmVar variant information and store them in the database.
     """
 
+    if not allele_info:
+        return None
     transcripts = get_saved_result("MANE_Select", star_allele)
-    if transcripts is None and allele_info:
+    if transcripts is None:
         try:
             vv = validate_pharmvar_result(allele_info)
-            transcripts = [value["hgvs_transcript_variant"]for value in vv]
+            transcripts = [value["hgvs_transcript_variant"] for value in vv]
             #Store non-empty transcript results in the database
             if transcripts:
                 #Insert or update the stored result and retrieval timestamp

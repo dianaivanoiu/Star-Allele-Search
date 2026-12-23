@@ -94,3 +94,32 @@ def save_result(source, star_allele, payload):
             [source, star_allele, serialised_payload]
         )
 
+def delete_saved_result(source, star_allele):
+    """
+    Delete a stored API result for a specific data source and star allele.
+
+    This function supports the invalidation of stored results when
+    their underlying data changes. If no matching record exists,
+    the database remains unchanged.
+
+    Parameters
+    ----------
+    source : str
+        Source of the API data (e.g., "MANE_Select").
+    star_allele : str
+        Star allele associated with the stored result (e.g., "CYP2C19*2").
+
+    Returns
+    -------
+    None
+    """
+
+    with connection.cursor() as cursor:
+        cursor.execute(
+            """
+            DELETE FROM api_result
+            WHERE source = %s
+            AND star_allele = %s
+            """,
+            [source, star_allele]
+        )
