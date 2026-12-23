@@ -58,14 +58,39 @@ def get_saved_result(source, star_allele):
 
 def save_result(source, star_allele, payload):
     """
+    Insert or update an API result for a specific data source and star allele.
 
-    :param source:
-    :param star_allele:
-    :param payload:
-    :return:
+    If a record already exists for the specified source and star allele,
+    update its JSON payload and retrieval timestamp. Otherwise, insert
+    a new record into the database.
+
+    Parameters
+    ----------
+    source : str
+        Source of the API data (e.g., "PharmVar").
+    star_allele : str
+        Star allele associated with the API result (e.g., "CYP2C19*2").
+    payload : dict, list or str
+        API-derived data to be serialised into JSON format and stored
+        in the database.
+
+    Returns
+    -------
+    None
     """
 
     serialised_payload = json.dumps(payload)
 
-
+    with connection.cursor() as cursor:
+        cursor.execute(
+            """
+            INSERT INTO api_result (source, star_allele, payload, fetched_at)
+            VALUES (%s, %s, %s, CURRENT_TIMESTAMP)
+            ON CONFLICT (source, star_allele)
+            DO UPDATE SET
+                payload = excluded.payload,
+                fetched_at = excluded.fetched_at
+            """,
+            [source, star_allele, serialised_payload]
+        )
 
