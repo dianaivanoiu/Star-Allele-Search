@@ -1,22 +1,21 @@
 #####################################################################################
 # Mariam (Liyamu Ma): AI only used for debugging unless stated otherwise
+# Diana: Replaced file-based caching with SQLite database storage. The implementation
+# strategy was developed with guidance from ChatGPT (GPT-6.3 Astra), with code
+# written by me and reviewed with AI assistance.
 #####################################################################################
 
 import requests
 from django.shortcuts import render
-from django.core.cache import cache
 import logging
 
 from .module.pharmvar_json import get_pharmvar_json
 from .module.hgnc_id import main_hgnc
 from .module.vv_validation import validate_pharmvar_result
 from .module.clinpgx_aggregate import group_clinpgx_results
+from .database import get_saved_result, save_result
 
 logger = logging.getLogger(__name__)
-
-#Defining the time constants
-one_day = 60 * 60 * 24
-thirty_days = one_day * 30
 
 #Main function to render the website
 def home(request):
@@ -47,13 +46,6 @@ def home(request):
                                          })
 
 
-def cache_duration(key, item, duration=thirty_days):
-    """
-    Helper function to make modifying cached file duration easier.
-    Save an item in the cache for `duration` seconds (default 30 days).
-    """
-    cache.set(key, item, duration)
-
 def valid_star_allele(search_query):
     """
     Return the cleaned allele name (e.g. CYP2C19*2), or None if invalid.
@@ -66,18 +58,23 @@ def valid_star_allele(search_query):
 
 def fetch_pharmvar(star_allele, errors):
     """
-    Return PharmVar data for the allele, from the cache if saved.
+    Return PharmVar data for the specified star allele.
+
+    Retrieve stored results from the SQLite database if they are
+    no more than 90 days old.
+    Otherwise, retrieve fresh data from PharmVar and store
+    the results in the database.
     """
-    key = f"PharmVar:{star_allele}"
-    allele_info = cache.get(key)
+
+    allele_info = get_saved_result("PharmVar", star_allele)
     if allele_info is None:
         try:
             allele_info = get_pharmvar_json(star_allele)
-            #Only saves if allele_info holds data
+            #Store non-empty API results in the database
             if allele_info:
-                #Cache file retained for 30 days by default
-                cache_duration(key, allele_info)
-                logger.info("Cached file saved for %s", key)
+                #Insert or update the stored result and retrieval timestamp
+                save_result("PharmVar", star_allele, allele_info)
+                logger.info("PharmVar result saved to database for %s", star_allele)
         except requests.exceptions.RequestException as e:
             logger.error("PharmVar Error: %s", e)
             errors["pharmvar"] = "PharmVar data could not be loaded. Refresh to try again."
@@ -85,18 +82,24 @@ def fetch_pharmvar(star_allele, errors):
 
 def fetch_hgnc(star_allele, errors):
     """
-    Return the HGNC ID for the allele, from the cache if saved.
+    Return the HGNC ID for the gene associated with
+    the specified star allele.
+
+    Retrieve stored results from the SQLite database if they are
+    no more than 90 days old.
+    Otherwise, retrieve fresh data from HGNC and store
+    the results in the database.
     """
-    key = f"HGNC:{star_allele}"
-    hgnc_id = cache.get(key)
+
+    hgnc_id = get_saved_result("HGNC", star_allele)
     if hgnc_id is None:
         try:
             hgnc_id = main_hgnc(star_allele)
-            #Only saves if hgnc_id holds data
+            #Store non-empty API results in the database
             if hgnc_id:
-                #Cache file retained for 30 days by default
-                cache_duration(key, hgnc_id)
-                logger.info("Cached file saved for %s", key)
+                #Insert or update the stored result and retrieval timestamp
+                save_result("HGNC", star_allele, hgnc_id)
+                logger.info("HGNC result saved to database for %s", star_allele)
         except (requests.exceptions.RequestException, KeyError) as e:
             logger.error("HGNC Error: %s", e)
             errors["hgnc"] = "HGNC data could not be loaded. Refresh to try again."
@@ -104,19 +107,25 @@ def fetch_hgnc(star_allele, errors):
 
 def fetch_mane_select(star_allele, allele_info, errors):
     """
-    Return the MANE Select transcript from VariantValidator, from the cache if saved.
+    Return the MANE Select transcript from VariantValidator
+    for the specified star allele.
+
+    Retrieve stored results from the SQLite database if they are no more
+    than 90 days old.
+    Otherwise, retrieve fresh transcript results using
+    the PharmVar variant information and store them in the database.
     """
-    key = f"MANE_Select:{star_allele}"
-    transcripts = cache.get(key)
+
+    transcripts = get_saved_result("MANE_Select", star_allele)
     if transcripts is None and allele_info:
         try:
             vv = validate_pharmvar_result(allele_info)
             transcripts = [value["hgvs_transcript_variant"]for value in vv]
-            #Only saves if transcript holds data
+            #Store non-empty transcript results in the database
             if transcripts:
-                #Cache file retained for 30 days by default
-                cache_duration(key, transcripts)
-                logger.info("Cached file saved for %s", key)
+                #Insert or update the stored result and retrieval timestamp
+                save_result("MANE_Select", star_allele, transcripts)
+                logger.info("MANE Select results saved to database for %s", star_allele)
         except (requests.exceptions.RequestException, ValueError, KeyError) as e:
             logger.error("VariantValidator Error: %s", e)
             errors["variantvalidator"] = ("VariantValidator data could not be loaded. Refresh to try again.")
@@ -124,18 +133,23 @@ def fetch_mane_select(star_allele, allele_info, errors):
 
 def fetch_clinpgx(star_allele, errors):
     """
-    Return ClinPGx findings grouped by drug, from the cache if saved.
+    Return ClinPGx findings grouped by drug for specified star allele.
+
+    Retrieve stored results from the SQLite database if they are
+    no more than 90 days old.
+    Otherwise, retrieve fresh data from ClinPGx and store
+    the results in the database.
     """
-    key = f"clinpgx:{star_allele}"
-    drug_groups = cache.get(key)
+
+    drug_groups = get_saved_result("ClinPGx", star_allele)
     if drug_groups is None:
         try:
             drug_groups = group_clinpgx_results(star_allele)
-            #Only saves if drug_groups holds data
-            if drug_groups:
-                #Cache file retained for 30 days by default
-                cache_duration(key, drug_groups)
-                logger.info("Cached file saved for %s", key)   
+            #Store ClinPGx results in the database, including empty lists
+            if drug_groups is not None:
+                #Insert or update the stored result and retrieval timestamp
+                save_result("ClinPGx", star_allele, drug_groups)
+                logger.info("ClinPGx results saved to database for %s", star_allele)
         except (requests.exceptions.RequestException, KeyError, IndexError) as e:
             logger.error("ClinPGx Error: %s", e)
             errors["clinpgx"] = ("ClinPGx data could not be loaded. Refresh to try again.")
