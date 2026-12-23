@@ -1,9 +1,19 @@
+"""
+Define Django database models for the Star Allele Search application.
+
+Specify the database structure for storing API-derived results,
+including data source, star allele, JSON payload and retrieval timestamp.
+
+Enforce uniqueness of each data source and star allele combination
+to prevent duplicate records and support lazy refreshing.
+"""
+
 from django.db import models
 
 ###############################################################################
 #                           AI use declaration                                #
-# ChatGPT model GPT-6.3 Astra was used to design and review the               #
-# implementation of SQLite storage support                                    #
+# ChatGPT model GPT-6.3 Astra was used to guide the design and review         #
+# of SQLite storage support                                                   #
 ###############################################################################
 
 class APIResult(models.Model):
