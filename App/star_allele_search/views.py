@@ -14,7 +14,7 @@ from .module.pharmvar_json import get_pharmvar_json
 from .module.hgnc_id import main_hgnc
 from .module.vv_validation import validate_pharmvar_result
 from .module.clinpgx_aggregate import group_clinpgx_results
-from .database import get_saved_result, save_result, delete_saved_result
+from .module.database import get_saved_result, save_result, delete_saved_result
 
 logger = logging.getLogger(__name__)
 
