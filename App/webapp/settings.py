@@ -11,6 +11,7 @@ https://docs.djangoproject.com/en/6.0/ref/settings/
 """
 
 from pathlib import Path
+import os
 
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
 BASE_DIR = Path(__file__).resolve().parent.parent
@@ -115,3 +116,77 @@ USE_TZ = True
 # https://docs.djangoproject.com/en/6.0/howto/static-files/
 
 STATIC_URL = 'static/'
+
+#LOGGING CONFIGURATION
+# --------------------------------------------------
+# STEP 1: Define default log file
+# --------------------------------------------------
+LOG_FILE = BASE_DIR / "star-allele-search.log"
+
+# --------------------------------------------------
+# STEP 2: NORMALISE the path (defensive step)
+# --------------------------------------------------
+LOG_FILE = os.path.abspath(os.path.expanduser(LOG_FILE))
+
+# --------------------------------------------------
+# STEP 3: Ensure directory exists
+# --------------------------------------------------
+log_dir = os.path.dirname(LOG_FILE)
+if log_dir:
+    os.makedirs(log_dir, exist_ok=True)
+
+# --------------------------------------------------
+# STEP 4: Logging configuration
+# --------------------------------------------------
+LOGGING = {
+    "version": 1,
+    "disable_existing_loggers": False,
+
+    # --------------------------------------------------
+    # FORMATTERS
+    # --------------------------------------------------
+    "formatters": {
+        "standard": {
+            "format": (
+                "%(asctime)s | %(levelname)s | %(name)s | "
+                "%(filename)s:%(lineno)d | %(message)s"
+            )
+        }
+    },
+
+    # --------------------------------------------------
+    # HANDLERS
+    # --------------------------------------------------
+    "handlers": {
+        "console": {
+            "class": "logging.StreamHandler",
+            "level": "INFO",
+            "formatter": "standard",
+        },
+        "file": {
+            "class": "logging.FileHandler",
+            "level": "DEBUG",
+            "formatter": "standard",
+            "filename": LOG_FILE,
+        },
+    },
+
+    # --------------------------------------------------
+    # NAMED LOGGER
+    # --------------------------------------------------
+    "loggers": {
+        "star_allele_search": {
+            "level": "DEBUG",
+            "propagate": True
+        },
+    },
+
+    # --------------------------------------------------
+    # ROOT LOGGER
+    # --------------------------------------------------
+    "root": {
+        "level": "DEBUG",
+        "handlers": ["console", "file"],
+    }
+}
+
