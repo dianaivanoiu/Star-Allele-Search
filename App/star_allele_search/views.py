@@ -7,9 +7,9 @@
 
 import requests
 from django.shortcuts import render
-from django.db import transaction
+from django.db import transaction, DatabaseError
 import logging
-
+from json import JSONDecodeError
 from .module.pharmvar_json import get_pharmvar_json
 from .module.hgnc_id import main_hgnc
 from .module.vv_validation import validate_pharmvar_result
@@ -61,26 +61,82 @@ def fetch_pharmvar(star_allele, errors):
     """
     Return PharmVar data for the specified star allele.
 
-    Retrieve stored results from the SQLite database if they are
-    no more than 90 days old.
-    Otherwise, retrieve fresh data from PharmVar and store
-    the results in the database.
+    Retrieve stored results from SQLite if they are no more than
+    90 days old. Otherwise, retrieve fresh data from PharmVar
+    and store the results in the database.
     """
 
-    allele_info = get_saved_result("PharmVar", star_allele)
+    # Retrieve existing PharmVar data from SQLite
+    try:
+        allele_info = get_saved_result("PharmVar", star_allele)
+
+    except DatabaseError:
+        logger.exception(
+            "Database read failed for PharmVar: %s",
+            star_allele
+        )
+        errors["pharmvar"] = (
+            "PharmVar data could not be loaded. Please try again."
+        )
+        return None
+
+    except JSONDecodeError:
+        logger.exception(
+            "Invalid JSON stored for PharmVar: %s",
+            star_allele
+        )
+        errors["pharmvar"] = (
+            "Stored PharmVar data is invalid. Please try again."
+        )
+        return None
+
     if allele_info is None:
         try:
             allele_info = get_pharmvar_json(star_allele)
-            #Store successful PharmVar results, including valid empty lists
+
+            # Store successful PharmVar results, including valid empty lists
             if allele_info is not None:
-                #Insert or update the stored result and retrieval timestamp
+
+                # Save PharmVar and invalidate MANE Select together
                 with transaction.atomic():
                     save_result("PharmVar", star_allele, allele_info)
                     delete_saved_result("MANE_Select", star_allele)
-                logger.info("PharmVar result saved to database for %s", star_allele)
-        except requests.exceptions.RequestException as e:
-            logger.error("PharmVar Error: %s", e)
-            errors["pharmvar"] = "PharmVar data could not be loaded. Refresh to try again."
+
+                logger.info(
+                    "PharmVar result saved to database for %s",
+                    star_allele
+                )
+
+        except requests.exceptions.RequestException:
+            logger.exception(
+                "PharmVar API request failed for %s",
+                star_allele
+            )
+            errors["pharmvar"] = (
+                "PharmVar data could not be loaded. Refresh to try again."
+            )
+            return None
+
+        except DatabaseError:
+            logger.exception(
+                "Database transaction failed for PharmVar: %s",
+                star_allele
+            )
+            errors["pharmvar"] = (
+                "PharmVar data could not be saved. Please try again."
+            )
+            return None
+
+        except (TypeError, ValueError):
+            logger.exception(
+                "JSON serialisation failed for PharmVar: %s",
+                star_allele
+            )
+            errors["pharmvar"] = (
+                "PharmVar data could not be stored. Please try again."
+            )
+            return None
+
     return allele_info
 
 def fetch_hgnc(star_allele, errors):
@@ -88,80 +144,245 @@ def fetch_hgnc(star_allele, errors):
     Return the HGNC ID for the gene associated with
     the specified star allele.
 
-    Retrieve stored results from the SQLite database if they are
-    no more than 90 days old.
-    Otherwise, retrieve fresh data from HGNC and store
-    the results in the database.
+    Retrieve stored results from SQLite if they are no more
+    than 90 days old. Otherwise, retrieve fresh data from
+    HGNC and store the results in the database.
     """
 
-    hgnc_id = get_saved_result("HGNC", star_allele)
+    try:
+        hgnc_id = get_saved_result("HGNC", star_allele)
+
+    except DatabaseError:
+        logger.exception(
+            "Database read failed for HGNC: %s",
+            star_allele
+        )
+        errors["hgnc"] = (
+            "HGNC data could not be loaded. Please try again."
+        )
+        return None
+    
+    except JSONDecodeError:
+        logger.exception(
+            "Invalid JSON stored for HGNC: %s",
+            star_allele
+        )
+        errors["hgnc"] = (
+            "Stored HGNC data is invalid. Please try again."
+        )
+        return None
+
     if hgnc_id is None:
         try:
             hgnc_id = main_hgnc(star_allele)
-            #Store non-empty API results in the database
+
+            # Store non-empty API results in the database
             if hgnc_id:
-                #Insert or update the stored result and retrieval timestamp
                 save_result("HGNC", star_allele, hgnc_id)
-                logger.info("HGNC result saved to database for %s", star_allele)
-        except (requests.exceptions.RequestException, KeyError) as e:
-            logger.error("HGNC Error: %s", e)
-            errors["hgnc"] = "HGNC data could not be loaded. Refresh to try again."
+
+                logger.info(
+                    "HGNC result saved to database for %s",
+                    star_allele
+                )
+
+        except (requests.exceptions.RequestException, KeyError):
+            logger.exception(
+                "HGNC API error for %s",
+                star_allele
+            )
+            errors["hgnc"] = (
+                "HGNC data could not be loaded. Refresh to try again."
+            )
+            return None
+
+        except DatabaseError:
+            logger.exception(
+                "Database write failed for HGNC: %s",
+                star_allele
+            )
+            errors["hgnc"] = (
+                "HGNC data could not be saved. Please try again."
+            )
+            return None
+        except (TypeError, ValueError):
+            logger.exception(
+                "JSON serialisation failed for HGNC: %s",
+                star_allele
+            )
+            errors["hgnc"] = (
+                "HGNC data could not be stored. Please try again."
+            )
+            return None
+
     return hgnc_id
 
 def fetch_mane_select(star_allele, allele_info, errors):
     """
-    Return the MANE Select transcript from VariantValidator
-    for the specified star allele.
+    Return MANE Select transcript results from VariantValidator.
 
-    Return None if PharmVar data is unavailable or empty, as
-    VariantValidator requires PharmVar variant information.
+    Return None if PharmVar data is unavailable or empty.
 
-    Retrieve stored results from the SQLite database if they are no more
-    than 90 days old.
-    Otherwise, retrieve fresh transcript results using
-    the PharmVar variant information and store them in the database.
+    Retrieve stored results from SQLite if they are no more
+    than 90 days old. Otherwise, retrieve fresh transcript
+    results and store them in the database.
     """
 
     if not allele_info:
         return None
-    transcripts = get_saved_result("MANE_Select", star_allele)
+
+    try:
+        transcripts = get_saved_result("MANE_Select", star_allele)
+
+    except DatabaseError:
+        logger.exception(
+            "Database read failed for MANE Select: %s",
+            star_allele
+        )
+        errors["variantvalidator"] = (
+            "VariantValidator data could not be loaded. Please try again."
+        )
+        return None
+    except JSONDecodeError:
+        logger.exception(
+            "Invalid JSON stored for MANE Select: %s",
+            star_allele
+        )
+        errors["variantvalidator"] = (
+            "Stored VariantValidator data is invalid. Please try again."
+        )
+        return None
+
     if transcripts is None:
         try:
             vv = validate_pharmvar_result(allele_info)
-            transcripts = [value["hgvs_transcript_variant"] for value in vv]
-            #Store non-empty transcript results in the database
+
+            transcripts = [
+                value["hgvs_transcript_variant"]
+                for value in vv
+            ]
+
+            # Store non-empty transcript results
             if transcripts:
-                #Insert or update the stored result and retrieval timestamp
                 save_result("MANE_Select", star_allele, transcripts)
-                logger.info("MANE Select results saved to database for %s", star_allele)
-        except (requests.exceptions.RequestException, ValueError, KeyError) as e:
-            logger.error("VariantValidator Error: %s", e)
-            errors["variantvalidator"] = ("VariantValidator data could not be loaded. Refresh to try again.")
+
+                logger.info(
+                    "MANE Select results saved to database for %s",
+                    star_allele
+                )
+
+        except (
+            requests.exceptions.RequestException,
+            ValueError,
+            KeyError
+        ):
+            logger.exception(
+                "VariantValidator API error for %s",
+                star_allele
+            )
+            errors["variantvalidator"] = (
+                "VariantValidator data could not be loaded. "
+                "Refresh to try again."
+            )
+            return None
+
+        except DatabaseError:
+            logger.exception(
+                "Database write failed for MANE Select: %s",
+                star_allele
+            )
+            errors["variantvalidator"] = (
+                "VariantValidator data could not be saved. Please try again."
+            )
+            return None
+        except TypeError:
+            logger.exception(
+                "JSON serialisation failed for MANE Select: %s",
+                star_allele
+            )
+            errors["variantvalidator"] = (
+                "VariantValidator data could not be stored. Please try again."
+            )
+            return None
+
     return transcripts
 
 def fetch_clinpgx(star_allele, errors):
     """
-    Return ClinPGx findings grouped by drug for specified star allele.
+    Return ClinPGx findings grouped by drug for the specified star allele.
 
-    Retrieve stored results from the SQLite database if they are
-    no more than 90 days old.
-    Otherwise, retrieve fresh data from ClinPGx and store
-    the results in the database.
+    Retrieve stored results from SQLite if they are no more
+    than 90 days old. Otherwise, retrieve fresh data from
+    ClinPGx and store the results in the database.
     """
 
-    drug_groups = get_saved_result("ClinPGx", star_allele)
+    try:
+        drug_groups = get_saved_result("ClinPGx", star_allele)
+
+    except DatabaseError:
+        logger.exception(
+            "Database read failed for ClinPGx: %s",
+            star_allele
+        )
+        errors["clinpgx"] = (
+            "ClinPGx data could not be loaded. Please try again."
+        )
+        return None
+    except JSONDecodeError:
+        logger.exception(
+            "Invalid JSON stored for ClinPGx: %s",
+            star_allele
+        )
+        errors["clinpgx"] = (
+            "Stored ClinPGx data is invalid. Please try again."
+        )
+        return None
+
     if drug_groups is None:
         try:
             drug_groups = group_clinpgx_results(star_allele)
-            #Store ClinPGx results in the database, including empty lists
-            if drug_groups is not None:
-                #Insert or update the stored result and retrieval timestamp
-                save_result("ClinPGx", star_allele, drug_groups)
-                logger.info("ClinPGx results saved to database for %s", star_allele)
-        except (requests.exceptions.RequestException, KeyError, IndexError) as e:
-            logger.error("ClinPGx Error: %s", e)
-            errors["clinpgx"] = ("ClinPGx data could not be loaded. Refresh to try again.")
-    return drug_groups
 
+            # Store results, including valid empty lists
+            if drug_groups is not None:
+                save_result("ClinPGx", star_allele, drug_groups)
+
+                logger.info(
+                    "ClinPGx results saved to database for %s",
+                    star_allele
+                )
+
+        except (
+            requests.exceptions.RequestException,
+            KeyError,
+            IndexError
+        ):
+            logger.exception(
+                "ClinPGx API error for %s",
+                star_allele
+            )
+            errors["clinpgx"] = (
+                "ClinPGx data could not be loaded. Refresh to try again."
+            )
+            return None
+
+        except DatabaseError:
+            logger.exception(
+                "Database write failed for ClinPGx: %s",
+                star_allele
+            )
+            errors["clinpgx"] = (
+                "ClinPGx data could not be saved. Please try again."
+            )
+            return None
+        except (TypeError, ValueError):
+            logger.exception(
+                "JSON serialisation failed for ClinPGx: %s",
+                star_allele
+            )
+            errors["clinpgx"] = (
+                "ClinPGx data could not be stored. Please try again."
+            )
+            return None
+
+    return drug_groups
 
 
